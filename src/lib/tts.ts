@@ -80,6 +80,35 @@ function pickEnglishVoice(): SpeechSynthesisVoice | null {
   return enGB || enUS || en[0]
 }
 
+// ===== دعم العربية: أصوات عربية متاحة (للتعلم العكسي: إنجليزي → عربي) =====
+const ARABIC_RE = /[\u0600-\u06FF]/
+
+export function isArabicText(text: string): boolean {
+  return ARABIC_RE.test(text)
+}
+
+function pickArabicVoice(): SpeechSynthesisVoice | null {
+  const ar = cachedVoices.filter((v) => v.lang.toLowerCase().startsWith('ar'))
+  if (!ar.length) return null
+  const prefs = [
+    /google/i,
+    /salma|zeina|shakir|naayf|maged|tarik|jamila|laila|mariam|youssef|amira|hoda|fatima|ali|ahmad/i,
+    /microsoft/i,
+  ]
+  for (const p of prefs) {
+    const found = ar.find((v) => p.test(v.name))
+    if (found) return found
+  }
+  return ar[0]
+}
+
+// قائمة الأصوات العربية المتاحة
+export function getArabicVoiceOptions(): VoiceOption[] {
+  return cachedVoices
+    .filter((v) => v.lang.toLowerCase().startsWith('ar'))
+    .map((v) => ({ name: v.name, lang: v.lang, category: 'other' as VoiceCategory }))
+}
+
 // رابط صوت جوجل المجاني (يعمل بدون مفتاح API)
 export function googleTtsUrl(text: string, lang = 'en'): string {
   return `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&q=${encodeURIComponent(
@@ -94,17 +123,23 @@ export function speakViaAudio(url: string, onEnd?: () => void) {
   audio.play().catch(() => onEnd?.())
 }
 
-// المصدر 1: speechSynthesis
+// المصدر 1: speechSynthesis (يدعم الإنجليزية والعربية تلقائياً)
 function speakWithSynthesis(text: string, rate: number, onEnd?: () => void): boolean {
   if (typeof window === 'undefined' || !window.speechSynthesis) return false
   try {
     window.speechSynthesis.cancel()
+    const isAr = isArabicText(text)
     const u = new SpeechSynthesisUtterance(text)
-    u.lang = 'en-US'
+    u.lang = isAr ? 'ar-SA' : 'en-US'
     u.rate = rate
-    const voice = globalVoiceName
-      ? cachedVoices.find((v) => v.name === globalVoiceName) ?? pickEnglishVoice()
-      : pickEnglishVoice()
+    let voice: SpeechSynthesisVoice | null = null
+    if (isAr) {
+      voice = pickArabicVoice()
+    } else {
+      voice = globalVoiceName
+        ? cachedVoices.find((v) => v.name === globalVoiceName) ?? pickEnglishVoice()
+        : pickEnglishVoice()
+    }
     if (voice) u.voice = voice
     u.onend = () => onEnd?.()
     u.onerror = () => onEnd?.()
@@ -115,10 +150,11 @@ function speakWithSynthesis(text: string, rate: number, onEnd?: () => void): boo
   }
 }
 
-// المصدر 2: جوجل
+// المصدر 2: جوجل (يدعم العربية: tl=ar)
 function speakWithGoogle(text: string, onEnd?: () => void): boolean {
   try {
-    speakViaAudio(googleTtsUrl(text), onEnd)
+    const lang = isArabicText(text) ? 'ar' : 'en'
+    speakViaAudio(googleTtsUrl(text, lang), onEnd)
     return true
   } catch {
     return false
@@ -160,8 +196,8 @@ export async function speak(
   if (speakWithSynthesis(clean, rate, onEnd)) return
   // المصدر 2
   if (speakWithGoogle(clean, onEnd)) return
-  // المصدر 3 (للكلمات المفردة فقط)
-  if (!clean.includes(' ')) {
+  // المصدر 3 (للكلمات الإنجليزية المفردة فقط)
+  if (!clean.includes(' ') && !isArabicText(clean)) {
     const ok = await speakWithDictionary(clean, onEnd)
     if (ok) return
   }

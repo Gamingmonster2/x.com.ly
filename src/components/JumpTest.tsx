@@ -4,6 +4,9 @@ import { AnimatePresence, motion } from 'framer-motion'
 import type { Lesson } from '../data/curriculum'
 import { WORD_BANK } from '../data/words'
 import { BalloonX } from './BalloonX'
+import { Emoji } from './Emoji'
+import { RealImage } from './RealImage'
+import { hasRealImage } from '../data/realImages'
 import { SpeakButtons } from './SpeakButtons'
 import { ProgressBar } from './ui'
 import { cn, pickN, shuffle } from '../lib/utils'
@@ -162,8 +165,12 @@ export function JumpTest({
         </AnimatePresence>
 
         <p className="text-center text-sm font-bold text-gray-400">ما معنى هذه الكلمة؟</p>
-        <div className="mt-3 flex items-center justify-center gap-3">
-          <span className="text-4xl">{q.word.icon}</span>
+        <div className="mt-3 flex items-center justify-center gap-4">
+          {hasRealImage(q.word.en) ? (
+            <RealImage word={q.word.en} size={96} />
+          ) : (
+            <Emoji char={q.word.icon} size={56} />
+          )}
           <h3 className="text-3xl font-black tracking-tight text-gray-800">{q.word.en}</h3>
           <SpeakButtons text={q.word.en} />
         </div>

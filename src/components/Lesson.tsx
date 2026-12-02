@@ -1,5 +1,5 @@
 // ===== الدرس التفاعلي: أصوات + نجوم + احتفال عند الإتمام =====
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import type { Lesson } from '../data/curriculum'
 import { lessonXP } from '../data/curriculum'
@@ -7,6 +7,8 @@ import { WORD_BANK } from '../data/words'
 import type { Mood } from '../types'
 import { BalloonX } from './BalloonX'
 import { Emoji } from './Emoji'
+import { RealImage } from './RealImage'
+import { hasRealImage } from '../data/realImages'
 import { SpeakButtons } from './SpeakButtons'
 import { BigButton, ProgressBar, burstConfetti } from './ui'
 import { cn, pickN, shuffle } from '../lib/utils'
@@ -25,14 +27,17 @@ export function LessonView({
   profileName,
   heartsCount = 7,
   onExit,
+  onExitRequest,
   onComplete,
 }: {
   lesson: Lesson
   profileName: string
   heartsCount?: number // 7 قلوب + القلوب الإضافية المشتراة
   onExit: () => void
+  onExitRequest?: () => void // طلب خروج ودّي (رسالة تأكيد)
   onComplete: (xp: number, stars: number, coins: number) => void
 }) {
+  const startRef = useRef(Date.now())
   const questions = useMemo<Q[]>(
     () =>
       lesson.words.map((word) => {
@@ -189,6 +194,11 @@ export function LessonView({
           <Stat label="عملات" value={`+${lessonRewards(stars).coins} 💰`} color="#f5a623" />
         </div>
 
+        <p className="mt-4 text-sm font-bold text-gray-400">
+          ⏱️ استغرقت {Math.max(1, Math.round((Date.now() - startRef.current) / 60000))} دقيقة • 📚
+          تعلمت {lesson.words.length} كلمات جديدة
+        </p>
+
         <div className="mt-6 w-full max-w-xs">
           <BigButton
             onClick={() =>
@@ -208,7 +218,7 @@ export function LessonView({
       {/* الرأس */}
       <div className="mb-4 flex items-center justify-between">
         <button
-          onClick={onExit}
+          onClick={onExitRequest ?? onExit}
           className="rounded-xl px-3 py-1.5 text-sm font-black text-gray-400 transition-colors hover:bg-gray-100"
         >
           ✕ خروج
@@ -274,8 +284,12 @@ export function LessonView({
         </AnimatePresence>
 
         <p className="text-center text-sm font-bold text-gray-400">ما معنى هذه الكلمة؟</p>
-        <div className="mt-3 flex items-center justify-center gap-3">
-          <Emoji char={q.word.icon} size={64} />
+        <div className="mt-3 flex items-center justify-center gap-4">
+          {hasRealImage(q.word.en) ? (
+            <RealImage word={q.word.en} size={110} />
+          ) : (
+            <Emoji char={q.word.icon} size={64} />
+          )}
           <h3 className="text-3xl font-black tracking-tight text-gray-800">{q.word.en}</h3>
           <SpeakButtons text={q.word.en} />
         </div>

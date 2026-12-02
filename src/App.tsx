@@ -1,7 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import type { Profile, Tab } from './types'
-import { loadProfile, createProfile, refreshStreak, completeLesson, jumpUnlock } from './lib/storage'
+import {
+  loadProfile,
+  createProfile,
+  refreshStreak,
+  completeLesson,
+  jumpUnlock,
+  saveProfile,
+} from './lib/storage'
 import { loadVoices, setGlobalRate, setGlobalVoice } from './lib/tts'
 import { playSfx } from './lib/sounds'
 import { newUnlocked, type Achievement } from './lib/achievements'
@@ -18,8 +25,22 @@ import { Dictionary } from './components/Dictionary'
 import { Conversation } from './components/Conversation'
 import { ProfilePage } from './components/Profile'
 import { Victory } from './components/Victory'
+import { BalloonX } from './components/BalloonX'
 
 const LONG_SESSION_MS = 30 * 60 * 1000 // 30 دقيقة
+
+function readGoalFromStorage(): number | null {
+  try {
+    const ends = sessionStorage.getItem('x_goal_ends')
+    const mins = sessionStorage.getItem('x_goal_mins')
+    if (!ends || !mins) return null
+    const end = parseInt(ends, 10)
+    if (!isNaN(end) && end > Date.now()) return end
+    return null
+  } catch {
+    return null
+  }
+}
 
 export default function App() {
   const [profile, setProfile] = useState<Profile | null>(() => loadProfile())
@@ -29,7 +50,11 @@ export default function App() {
   const [pendingName, setPendingName] = useState('')
   const [toast, setToast] = useState<Achievement[]>([])
   const [victory, setVictory] = useState<{ title: string; message: string } | null>(null)
+  const [exitConfirm, setExitConfirm] = useState(false)
+  const [goalEndsAt, setGoalEndsAt] = useState<number | null>(readGoalFromStorage)
+  const [now, setNow] = useState(Date.now())
   const sessionStartRef = useRef(Date.now())
+  const sessionWordsRef = useRef<Set<string>>(new Set())
 
   useEffect(() => {
     loadVoices()
@@ -46,6 +71,51 @@ export default function App() {
       setGlobalVoice(profile.voiceName ?? null)
     }
   }, [profile])
+
+  // ⏱ مؤقت هدف الجلسة
+  useEffect(() => {
+    if (!goalEndsAt) return
+    const iv = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(iv)
+  }, [goalEndsAt])
+
+  // 🎯 اكتمال هدف الجلسة
+  useEffect(() => {
+    if (!goalEndsAt || now < goalEndsAt) return
+    const minsStr = sessionStorage.getItem('x_goal_mins') ?? '?'
+    const words = sessionWordsRef.current.size
+    setGoalEndsAt(null)
+    sessionStorage.removeItem('x_goal_ends')
+    sessionStorage.removeItem('x_goal_mins')
+    setTimeout(() => {
+      playSfx('complete')
+      setVictory({
+        title: 'هدف اليوم مكتمل!',
+        message: `أكملت ${minsStr} دقيقة من التعلم وتعلمت ${words} ${words === 1 ? 'كلمة' : 'كلمات'} جديدة — التزام رائع يا بطل!`,
+      })
+    }, 400)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [now, goalEndsAt])
+
+  function startGoal(minutes: number | null) {
+    if (!profile) return
+    if (minutes === null) {
+      setGoalEndsAt(null)
+      sessionStorage.removeItem('x_goal_ends')
+      sessionStorage.removeItem('x_goal_mins')
+      saveProfile({ ...profile, dailyGoal: null })
+      setProfile({ ...profile, dailyGoal: null })
+      return
+    }
+    saveProfile({ ...profile, dailyGoal: minutes })
+    setProfile({ ...profile, dailyGoal: minutes })
+    const end = Date.now() + minutes * 60000
+    sessionStorage.setItem('x_goal_ends', String(end))
+    sessionStorage.setItem('x_goal_mins', String(minutes))
+    setGoalEndsAt(end)
+    setNow(Date.now())
+    playSfx('star')
+  }
 
   function showAchievements(fresh: Achievement[]) {
     if (!fresh.length) return
@@ -77,6 +147,9 @@ export default function App() {
 
   function handleLessonComplete(xp: number, stars: number, coins: number) {
     if (!profile || !activeLesson) return
+    // تتبع كلمات الجلسة (لرسالة الهدف)
+    activeLesson.words.forEach((w) => sessionWordsRef.current.add(w.en))
+
     // هل كانت الوحدة كاملة قبل هذا الدرس؟
     const unit = UNITS.find((u) => u.lessons.some((l) => l.id === activeLesson.id))
     const wasUnitDone = unit
@@ -142,6 +215,13 @@ export default function App() {
 
   if (!profile) return null
 
+  // الوقت المتبقي لهدف الجلسة
+  let goalRemaining: string | null = null
+  if (goalEndsAt) {
+    const secs = Math.max(0, Math.ceil((goalEndsAt - now) / 1000))
+    goalRemaining = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`
+  }
+
   return (
     <div className="min-h-dvh">
       {/* شاشة النصر الخاصة */}
@@ -186,20 +266,77 @@ export default function App() {
         )}
       </AnimatePresence>
 
+      {/* تأكيد مغادرة الدرس */}
+      <AnimatePresence>
+        {exitConfirm && (
+          <motion.div
+            className="fixed inset-0 z-[55] flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setExitConfirm(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.9, y: 20 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.9, y: 20 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-xs rounded-3xl bg-white p-6 text-center shadow-2xl"
+            >
+              <div className="flex justify-center">
+                <BalloonX mood="sad" size={100} float={false} />
+              </div>
+              <h3 className="mt-2 text-xl font-black text-gray-800">هل تريد مغادرة الدرس؟</h3>
+              <p className="mt-1 text-sm font-semibold text-gray-500">
+                لن يُحفظ تقدمك في هذا الدرس — يمكنك العودة له في أي وقت
+              </p>
+              <div className="mt-5 space-y-2">
+                <button
+                  onClick={() => {
+                    setExitConfirm(false)
+                    setActiveLesson(null)
+                    setTab('home')
+                  }}
+                  className="w-full rounded-2xl bg-red-50 py-3 font-black text-red-500 transition-colors hover:bg-red-100"
+                >
+                  🚪 نعم، أغادر
+                </button>
+                <button
+                  onClick={() => setExitConfirm(false)}
+                  className="w-full rounded-2xl bg-[#58cc02] py-3 font-black text-white shadow-[0_4px_0_#3f9e00] active:translate-y-[3px] active:shadow-none"
+                >
+                  💪 لا، أكمل الدرس
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {activeLesson ? (
         <div className="min-h-dvh">
-          <Header profile={profile} />
+          <Header
+            profile={profile}
+            goalRemaining={goalRemaining}
+            onLogoClick={() => setExitConfirm(true)}
+          />
           <LessonView
             lesson={activeLesson}
             profileName={profile.name}
             heartsCount={7 + profile.heartBonus}
             onExit={() => setActiveLesson(null)}
+            onExitRequest={() => setExitConfirm(true)}
             onComplete={handleLessonComplete}
           />
         </div>
       ) : (
         <div className="min-h-dvh pb-24">
-          <Header profile={profile} mood="happy" />
+          <Header
+            profile={profile}
+            mood="happy"
+            goalRemaining={goalRemaining}
+            onLogoClick={() => setTab('home')}
+          />
           <main className="mx-auto max-w-3xl">
             {tab === 'home' && (
               <Path
@@ -207,6 +344,7 @@ export default function App() {
                 onStartLesson={setActiveLesson}
                 onUpdateProfile={updateProfile}
                 onJump={handleJump}
+                onSetGoal={startGoal}
               />
             )}
             {tab === 'letters' && <Letters />}

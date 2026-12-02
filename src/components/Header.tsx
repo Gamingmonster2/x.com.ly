@@ -3,22 +3,43 @@ import { BalloonX } from './BalloonX'
 import type { Profile } from '../types'
 import { leagueOf } from '../lib/utils'
 
-export function Header({ profile, mood = 'idle' }: { profile: Profile; mood?: 'idle' | 'happy' }) {
+export function Header({
+  profile,
+  mood = 'idle',
+  goalRemaining = null,
+  onLogoClick,
+}: {
+  profile: Profile
+  mood?: 'idle' | 'happy'
+  goalRemaining?: string | null
+  onLogoClick?: () => void
+}) {
   const league = leagueOf(profile.level)
   return (
     <header className="sticky top-0 z-30 border-b border-black/5 bg-white/85 backdrop-blur-md">
       <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-2.5">
-        <div className="flex items-center gap-2">
+        <button
+          onClick={onLogoClick}
+          className="flex items-center gap-2 rounded-xl transition-transform active:scale-95"
+          title="الصفحة الرئيسية"
+        >
           <BalloonX mood={mood} size={44} float={false} />
-          <div className="leading-tight">
-            <div className="text-lg font-black tracking-tight text-gray-800">
+          <span className="text-right leading-tight">
+            <span className="block text-lg font-black tracking-tight text-gray-800">
               <span className="text-[#58cc02]">X</span>.com.ly
-            </div>
-            <div className="text-[10px] font-medium text-gray-400">طريقك المختصر للإنجليزية</div>
-          </div>
-        </div>
+            </span>
+            <span className="block text-[10px] font-medium text-gray-400">
+              طريقك المختصر للإنجليزية
+            </span>
+          </span>
+        </button>
 
         <div className="flex items-center gap-2 text-sm font-bold">
+          {goalRemaining && (
+            <span className="flex items-center gap-1 rounded-full bg-purple-50 px-3 py-1 text-purple-600">
+              ⏱ {goalRemaining}
+            </span>
+          )}
           <span className="flex items-center gap-1 rounded-full bg-amber-50 px-3 py-1 text-amber-600">
             💰 {profile.coins}
           </span>

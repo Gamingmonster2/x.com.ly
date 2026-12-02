@@ -14,6 +14,8 @@ import type { Profile } from '../types'
 import { BalloonX } from './BalloonX'
 import { JumpTest } from './JumpTest'
 import { Emoji } from './Emoji'
+import { RealImage } from './RealImage'
+import { hasRealImage } from '../data/realImages'
 import { GlowCard, ProgressBar, Reveal, SectionTitle } from './ui'
 import { cn, levelProgress } from '../lib/utils'
 import { speak } from '../lib/tts'
@@ -24,11 +26,13 @@ export function Path({
   onStartLesson,
   onUpdateProfile,
   onJump,
+  onSetGoal,
 }: {
   profile: Profile
   onStartLesson: (lesson: LessonType) => void
   onUpdateProfile: (p: Profile) => void
   onJump: (lessonId: string, method: 'test' | 'coins') => boolean
+  onSetGoal: (minutes: number | null) => void
 }) {
   const [collapsedUnits, setCollapsedUnits] = useState<Set<string>>(new Set())
   const [jumpLesson, setJumpLesson] = useState<LessonType | null>(null)
@@ -109,11 +113,55 @@ export function Path({
         </GlowCard>
       </Reveal>
 
+      {/* هدف الجلسة */}
+      <Reveal delay={0.08}>
+        <GlowCard className="mt-4 p-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-extrabold text-gray-700">🎯 هدف جلسة اليوم</p>
+              <p className="text-[11px] font-semibold text-gray-400">
+                عند إتمام الهدف تصلك رسالة تحفيزية بعدد ما تعلمته
+              </p>
+            </div>
+            <span className="text-2xl">⏱️</span>
+          </div>
+          <div className="mt-2.5 flex flex-wrap gap-2">
+            {[5, 10, 15, 30].map((m) => (
+              <button
+                key={m}
+                onClick={() => onSetGoal(m)}
+                className={cn(
+                  'rounded-full px-4 py-1.5 text-sm font-black transition-colors',
+                  profile.dailyGoal === m
+                    ? 'bg-[#58cc02] text-white'
+                    : 'bg-gray-100 text-gray-500 hover:bg-gray-200',
+                )}
+              >
+                {m} دقيقة
+              </button>
+            ))}
+            <button
+              onClick={() => onSetGoal(null)}
+              className={cn(
+                'rounded-full px-4 py-1.5 text-sm font-black transition-colors',
+                profile.dailyGoal === null ? 'bg-gray-300 text-white' : 'bg-gray-100 text-gray-400',
+              )}
+            >
+              بلا هدف
+            </button>
+          </div>
+        </GlowCard>
+      </Reveal>
+
       {/* كلمة اليوم */}
       {wod && (
         <Reveal delay={0.1}>
           <GlowCard className="mt-4 flex items-center gap-4 p-4">
-            <Emoji char={wod.icon} size={56} />
+            {hasRealImage(wod.en) ? (
+              <RealImage word={wod.en} size={64} />
+            ) : (
+              <Emoji char={wod.icon} size={56} />
+            )}
             <div className="flex-1">
               <p className="text-[11px] font-bold uppercase tracking-wide text-[#1cb0f6]">
                 كلمة اليوم

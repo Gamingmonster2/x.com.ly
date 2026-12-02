@@ -1,9 +1,10 @@
 // ===== الملف الشخصي: المستوى، الدوري، الإحصائيات، الإنجازات، الإعدادات =====
 import { useState } from 'react'
+import { motion } from 'framer-motion'
 import type { Profile } from '../types'
 import { PATH } from '../data/curriculum'
 import { ACHIEVEMENTS, unlockedList } from '../lib/achievements'
-import { GlowCard, ProgressBar, Reveal, SectionTitle } from './ui'
+import { GlowCard, Reveal, SectionTitle } from './ui'
 import { cn, leagueOf, levelProgress } from '../lib/utils'
 import { clearProfile, saveProfile, buyHeart, buyAvatar, setAvatar } from '../lib/storage'
 import { playSfx } from '../lib/sounds'
@@ -110,51 +111,72 @@ export function ProfilePage({
         <SectionTitle icon="👤" title="حسابي" subtitle="تقدمك، مستواك، وإعداداتك" />
       </div>
 
-      {/* بطاقة الهوية */}
+      {/* بطاقة البطل */}
       <Reveal>
-        <GlowCard className="flex items-center gap-4 p-5">
-          <div className="flex h-[76px] w-[76px] shrink-0 items-center justify-center rounded-full border-4 border-white bg-gradient-to-br from-[#e8f5dc] to-[#c9e9a8] text-4xl shadow-lg">
-            {profile.avatar}
-          </div>
-          <div className="flex-1">
-            {editing ? (
-              <div className="flex gap-2">
-                <input
-                  value={nameDraft}
-                  onChange={(e) => setNameDraft(e.target.value)}
-                  className="w-full rounded-xl border-2 border-[#58cc02] px-3 py-1.5 font-bold text-gray-800 outline-none"
-                />
+        <GlowCard className="overflow-hidden">
+          <div className="bg-gradient-to-br from-[#58cc02] via-[#4fb904] to-[#2f7a00] p-5 text-white">
+            <div className="flex items-center gap-4">
+              <div className="flex h-[84px] w-[84px] shrink-0 items-center justify-center rounded-full border-4 border-white/70 bg-white/20 text-5xl shadow-lg backdrop-blur-sm">
+                {profile.avatar}
+              </div>
+              <div className="min-w-0 flex-1">
+                {editing ? (
+                  <div className="flex gap-2">
+                    <input
+                      value={nameDraft}
+                      onChange={(e) => setNameDraft(e.target.value)}
+                      className="w-full rounded-xl border-2 border-white/60 bg-white/20 px-3 py-1.5 font-bold text-white placeholder-white/70 outline-none"
+                    />
+                    <button
+                      onClick={saveName}
+                      className="rounded-xl bg-white px-3 font-black text-[#3f9e00]"
+                    >
+                      ✓
+                    </button>
+                  </div>
+                ) : (
+                  <h2 className="truncate text-2xl font-black">{profile.name}</h2>
+                )}
+                <p className="mt-0.5 text-sm font-bold text-white/90">
+                  {league.icon} دوري {league.name} — المستوى {profile.level}
+                </p>
                 <button
-                  onClick={saveName}
-                  className="rounded-xl bg-[#58cc02] px-3 font-black text-white"
+                  onClick={() => setEditing(true)}
+                  className="mt-1 rounded-lg bg-white/20 px-2 py-0.5 text-[11px] font-black text-white transition-colors hover:bg-white/30"
                 >
-                  ✓
+                  ✏️ تعديل الاسم
                 </button>
               </div>
-            ) : (
-              <h2 className="text-2xl font-black text-gray-800">{profile.name}</h2>
-            )}
-            <p className="mt-0.5 text-sm font-bold" style={{ color: league.color }}>
-              {league.icon} دوري {league.name} — المستوى {profile.level}
-            </p>
-            <button
-              onClick={() => setEditing(true)}
-              className="mt-1 text-xs font-black text-[#1cb0f6]"
-            >
-              ✏️ تعديل الاسم
-            </button>
-          </div>
-        </GlowCard>
-      </Reveal>
+              <div className="shrink-0 text-center">
+                <p className="text-4xl font-black drop-shadow">{profile.level}</p>
+                <p className="text-[10px] font-black text-white/80">المستوى</p>
+              </div>
+            </div>
 
-      {/* التقدم */}
-      <Reveal delay={0.05}>
-        <GlowCard className="mt-4 p-4">
-          <div className="mb-1.5 flex justify-between text-sm font-bold">
-            <span className="text-gray-600">التقدم للمستوى {profile.level + 1}</span>
-            <span className="text-gray-400">{profile.xp % 400} / 400 XP</span>
+            {/* شريط التقدم */}
+            <div className="mt-4">
+              <div className="flex justify-between text-[11px] font-black text-white/85">
+                <span>التقدم للمستوى {profile.level + 1}</span>
+                <span>{profile.xp % 400} / 400 XP</span>
+              </div>
+              <div className="mt-1.5 h-3.5 overflow-hidden rounded-full bg-black/20">
+                <motion.div
+                  className="h-full rounded-full bg-white"
+                  initial={{ width: 0 }}
+                  animate={{ width: `${Math.min(100, levelProgress(profile.xp) * 100)}%` }}
+                  transition={{ duration: 0.6, ease: 'easeOut' }}
+                />
+              </div>
+            </div>
+
+            {/* شرائح سريعة */}
+            <div className="mt-4 flex flex-wrap gap-2 text-xs font-black">
+              <span className="rounded-full bg-white/20 px-3 py-1">⚡ {profile.xp} XP</span>
+              <span className="rounded-full bg-white/20 px-3 py-1">🔥 {profile.streak} يوم</span>
+              <span className="rounded-full bg-white/20 px-3 py-1">💰 {profile.coins}</span>
+              <span className="rounded-full bg-white/20 px-3 py-1">⭐ {totalStars}</span>
+            </div>
           </div>
-          <ProgressBar value={levelProgress(profile.xp)} />
         </GlowCard>
       </Reveal>
 
