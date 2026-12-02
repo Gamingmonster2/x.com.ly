@@ -18,13 +18,12 @@ export function Sentences() {
 
   return (
     <div className="px-4 pb-6">
-      <div className="mt-4">
+      <div className="dark-panel mt-4 p-4 sm:p-6">
         <SectionTitle
           icon="💬"
           title="الجمل الشائعة"
-          subtitle="جمل حقيقية تستخدمها يومياً — مصنفة حسب الموقف"
+          subtitle="جمل حقيقية من الحياة اليومية — مصنفة حسب الموقف مع تدريب تفاعلي"
         />
-      </div>
 
       {/* التصنيفات */}
       <div className="mb-4 flex flex-wrap gap-2">
@@ -86,6 +85,7 @@ export function Sentences() {
       ) : (
         <QuizMode cat={cat} />
       )}
+      </div>
     </div>
   )
 }

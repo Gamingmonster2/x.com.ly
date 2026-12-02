@@ -26,8 +26,21 @@ import { Conversation } from './components/Conversation'
 import { ProfilePage } from './components/Profile'
 import { Victory } from './components/Victory'
 import { BalloonX } from './components/BalloonX'
+import { SettingsDrawer, type ThemeMode } from './components/SettingsDrawer'
 
 const LONG_SESSION_MS = 30 * 60 * 1000 // 30 دقيقة
+
+const THEME_KEY = 'x_theme'
+
+function readTheme(): ThemeMode {
+  try {
+    const t = localStorage.getItem(THEME_KEY)
+    if (t === 'dark' || t === 'sepia' || t === 'light') return t
+  } catch {
+    /* تجاهل */
+  }
+  return 'light'
+}
 
 function readGoalFromStorage(): number | null {
   try {
@@ -53,8 +66,20 @@ export default function App() {
   const [exitConfirm, setExitConfirm] = useState(false)
   const [goalEndsAt, setGoalEndsAt] = useState<number | null>(readGoalFromStorage)
   const [now, setNow] = useState(Date.now())
+  const [theme, setTheme] = useState<ThemeMode>(readTheme)
+  const [gearOpen, setGearOpen] = useState(false)
   const sessionStartRef = useRef(Date.now())
   const sessionWordsRef = useRef<Set<string>>(new Set())
+
+  // 🎨 تطبيق الوضع على الصفحة
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    try {
+      localStorage.setItem(THEME_KEY, theme)
+    } catch {
+      /* تجاهل */
+    }
+  }, [theme])
 
   useEffect(() => {
     loadVoices()
@@ -315,11 +340,6 @@ export default function App() {
 
       {activeLesson ? (
         <div className="min-h-dvh">
-          <Header
-            profile={profile}
-            goalRemaining={goalRemaining}
-            onLogoClick={() => setExitConfirm(true)}
-          />
           <LessonView
             lesson={activeLesson}
             profileName={profile.name}
@@ -336,6 +356,7 @@ export default function App() {
             mood="happy"
             goalRemaining={goalRemaining}
             onLogoClick={() => setTab('home')}
+            onGear={() => setGearOpen(true)}
           />
           <main className="mx-auto max-w-3xl">
             {tab === 'home' && (
@@ -360,6 +381,17 @@ export default function App() {
           <BottomNav tab={tab} onChange={setTab} />
         </div>
       )}
+
+      {/* لوحة الإعدادات */}
+      <SettingsDrawer
+        open={gearOpen}
+        onClose={() => setGearOpen(false)}
+        profile={profile}
+        theme={theme}
+        onTheme={setTheme}
+        onUpdateProfile={updateProfile}
+        onGoTab={(t) => setTab(t)}
+      />
     </div>
   )
 }

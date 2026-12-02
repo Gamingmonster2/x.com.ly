@@ -24,13 +24,12 @@ export function Letters() {
 
   return (
     <div className="px-4 pb-6">
-      <div className="mt-4">
+      <div className="dark-panel mt-4 p-4 sm:p-6">
         <SectionTitle
           icon="🔤"
           title="الحروف الإنجليزية"
-          subtitle="26 حرفاً — اضغط أي حرف لسماع نطقه وكلمة مثال"
+          subtitle="الأبجدية كاملة — استمع لكل حرف بنطق واضح وكرره بصوت عالٍ"
         />
-      </div>
 
       {/* فلتر */}
       <div className="mb-4 flex gap-2">
@@ -151,9 +150,10 @@ export function Letters() {
         )}
       </AnimatePresence>
 
-      <div className="mt-6 flex items-center justify-center gap-2 text-center text-sm font-bold text-gray-400">
-        <BalloonX mood="idle" size={44} float={false} />
-        تعلّم حرفاً واحداً كل يوم — في 26 يوماً تعرف الأبجدية كاملة!
+        <div className="mt-6 flex items-center justify-center gap-2 text-center text-sm font-bold text-gray-400">
+          <BalloonX mood="idle" size={44} float={false} />
+          تعلّم حرفاً واحداً كل يوم — في 26 يوماً تعرف الأبجدية كاملة!
+        </div>
       </div>
     </div>
   )

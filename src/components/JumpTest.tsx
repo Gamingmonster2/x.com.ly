@@ -17,6 +17,7 @@ interface Q {
   word: (typeof WORD_BANK)[number]
   options: string[]
   correct: string
+  real: boolean
 }
 
 const TEST_LIVES = 3 // 3 أخطاء = خسارة
@@ -31,24 +32,20 @@ export function JumpTest({
   onExit: () => void
 }) {
   const questions = useMemo<Q[]>(() => {
-    const base = lesson.words.map((word) => {
+    const mk = (word: (typeof WORD_BANK)[number]): Q => {
       const distractors = pickN(
         WORD_BANK.filter((w) => w.en !== word.en && w.level <= word.level + 1).map((w) => w.ar),
         3,
       )
-      return { word, options: shuffle([word.ar, ...distractors]), correct: word.ar }
-    })
+      const real = hasRealImage(word.en) && Math.random() < 0.55
+      return { word, options: shuffle([word.ar, ...distractors]), correct: word.ar, real }
+    }
+    const base = lesson.words.map(mk)
     // أضف كلمات من دروس لاحقة لتحدٍّ أكبر
     const extra = pickN(
-      WORD_BANK.filter((w) => w.level > lesson.level).map((word) => {
-        const distractors = pickN(
-          WORD_BANK.filter((x) => x.en !== word.en && x.level <= word.level + 1).map((x) => x.ar),
-          3,
-        )
-        return { word, options: shuffle([word.ar, ...distractors]), correct: word.ar }
-      }),
+      WORD_BANK.filter((w) => w.level > lesson.level),
       4,
-    )
+    ).map(mk)
     return shuffle([...base, ...extra])
   }, [lesson])
 
@@ -165,8 +162,8 @@ export function JumpTest({
         </AnimatePresence>
 
         <p className="text-center text-sm font-bold text-gray-400">ما معنى هذه الكلمة؟</p>
-        <div className="mt-3 flex items-center justify-center gap-4">
-          {hasRealImage(q.word.en) ? (
+        <div className="mt-4 flex items-center justify-center gap-4">
+          {q.real ? (
             <RealImage word={q.word.en} size={96} />
           ) : (
             <Emoji char={q.word.icon} size={56} />
@@ -175,24 +172,28 @@ export function JumpTest({
           <SpeakButtons text={q.word.en} />
         </div>
 
-        <div className="mt-5 grid grid-cols-1 gap-2.5">
+        <div className="mt-6 grid grid-cols-1 gap-3">
           {q.options.map((opt) => {
             const isCorrect = opt === q.correct
             const isPicked = opt === picked
             return (
               <motion.button
                 key={opt}
-                whileTap={answered ? undefined : { scale: 0.97 }}
+                whileTap={answered ? undefined : { scale: 0.95, y: 2 }}
                 onClick={() => pick(opt)}
                 className={cn(
-                  'rounded-2xl border-2 px-4 py-3 font-bold transition-all',
-                  !answered && 'border-gray-200 bg-white text-gray-700 hover:border-[#58cc02]',
-                  answered && isCorrect && 'border-[#58cc02] bg-[#58cc02]/15 text-[#3f9e00]',
-                  answered && isPicked && !isCorrect && 'border-red-300 bg-red-50 text-red-500',
-                  answered && !isPicked && !isCorrect && 'border-gray-100 text-gray-300',
+                  'answer-btn',
+                  !answered && 'answer-btn-idle',
+                  answered && isCorrect && 'answer-btn-correct',
+                  answered && isPicked && !isCorrect && 'answer-btn-wrong',
+                  answered && !isPicked && !isCorrect && 'answer-btn-dimmed',
                 )}
               >
-                {opt}
+                <span className="flex items-center justify-center gap-2">
+                  {opt}
+                  {answered && isCorrect && <span className="text-xl">✓</span>}
+                  {answered && isPicked && !isCorrect && <span className="text-xl">✗</span>}
+                </span>
               </motion.button>
             )
           })}

@@ -2,8 +2,33 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ===== نظام الأوضاع الثلاثة: نهاري / ليلي / مريح للعين ===== */
+:root {
+  --bg: #f6f9f3;
+  --card: #ffffff;
+  --text: #1f2937;
+  --text-soft: #6b7280;
+}
+
+html[data-theme='dark'] {
+  --bg: #0e141b;
+  --card: #18212b;
+  --text: #e5e7eb;
+  --text-soft: #94a3b8;
+}
+
+html[data-theme='sepia'] {
+  --bg: #f3ead7;
+  --card: #fdf7e8;
+  --text: #4b3a24;
+  --text-soft: #8a7455;
+}
+
 :root {
   color-scheme: light;
+}
+html[data-theme='dark'] {
+  color-scheme: dark;
 }
 
 html {
@@ -12,14 +37,78 @@ html {
 }
 
 body {
-  @apply bg-[#f6f9f3] font-sans text-gray-800 antialiased;
+  @apply font-sans antialiased;
+  background-color: var(--bg);
+  color: var(--text);
   background-image:
     radial-gradient(ellipse 80% 50% at 50% -10%, rgba(88, 204, 2, 0.08), transparent),
     radial-gradient(ellipse 60% 40% at 100% 20%, rgba(28, 176, 246, 0.05), transparent);
   background-attachment: fixed;
 }
 
-/* نص لامع متحرك */
+/* ===== تكييف ألوان Tailwind حسب الوضع ===== */
+html[data-theme='dark'] .bg-white,
+html[data-theme='sepia'] .bg-white {
+  background-color: var(--card);
+}
+html[data-theme='dark'] .bg-gray-50 { background-color: #131b24; }
+html[data-theme='dark'] .bg-gray-100 { background-color: #1c2733; }
+html[data-theme='dark'] .bg-blue-50 { background-color: #12222e; }
+html[data-theme='dark'] .bg-red-50 { background-color: #2a1515; }
+html[data-theme='dark'] .bg-green-50 { background-color: #132518; }
+html[data-theme='dark'] .bg-yellow-50 { background-color: #26200d; }
+html[data-theme='dark'] .bg-amber-50 { background-color: #271e0c; }
+html[data-theme='dark'] .bg-orange-50 { background-color: #271a0c; }
+html[data-theme='dark'] .bg-purple-50 { background-color: #1d1726; }
+
+html[data-theme='sepia'] .bg-gray-50 { background-color: #efe6d0; }
+html[data-theme='sepia'] .bg-gray-100 { background-color: #e8dcc2; }
+
+html[data-theme='dark'] .text-gray-800 { color: #e5e7eb; }
+html[data-theme='dark'] .text-gray-700 { color: #d1d5db; }
+html[data-theme='dark'] .text-gray-600 { color: #c3ccd6; }
+html[data-theme='dark'] .text-gray-500 { color: #9aa7b6; }
+html[data-theme='dark'] .text-gray-400 { color: #7f8c9c; }
+html[data-theme='dark'] .text-gray-300 { color: #56626f; }
+
+html[data-theme='sepia'] .text-gray-800 { color: #4b3a24; }
+html[data-theme='sepia'] .text-gray-700 { color: #57462d; }
+html[data-theme='sepia'] .text-gray-600 { color: #6b5636; }
+html[data-theme='sepia'] .text-gray-500 { color: #8a7455; }
+html[data-theme='sepia'] .text-gray-400 { color: #a08a68; }
+
+html[data-theme='dark'] .border-black\/5 { border-color: rgba(255, 255, 255, 0.07); }
+html[data-theme='dark'] .border-gray-200 { border-color: #2b3a49; }
+html[data-theme='dark'] .border-gray-100 { border-color: #232f3c; }
+html[data-theme='sepia'] .border-black\/5 { border-color: rgba(120, 90, 40, 0.12); }
+html[data-theme='sepia'] .border-gray-200 { border-color: #d9c9a5; }
+html[data-theme='sepia'] .border-gray-100 { border-color: #e2d4b5; }
+
+html[data-theme='dark'] .bg-white\/85 { background-color: rgba(24, 33, 43, 0.92); }
+html[data-theme='dark'] .bg-white\/95 { background-color: rgba(24, 33, 43, 0.96); }
+html[data-theme='sepia'] .bg-white\/85 { background-color: rgba(253, 247, 232, 0.92); }
+html[data-theme='sepia'] .bg-white\/95 { background-color: rgba(253, 247, 232, 0.96); }
+
+/* ===== لوحة تعليمية داكنة (صفحتا الحروف والجمل) ===== */
+.dark-panel {
+  background: linear-gradient(160deg, #0b1117 0%, #101a24 100%);
+  border-radius: 28px;
+}
+.dark-panel .text-gray-800 { color: #e5e7eb; }
+.dark-panel .text-gray-700 { color: #d1d5db; }
+.dark-panel .text-gray-600 { color: #c3ccd6; }
+.dark-panel .text-gray-500 { color: #9aa7b6; }
+.dark-panel .text-gray-400 { color: #7f8c9c; }
+.dark-panel .bg-white { background-color: rgba(255, 255, 255, 0.06); }
+.dark-panel .bg-gray-50 { background-color: rgba(255, 255, 255, 0.07); }
+.dark-panel .bg-gray-100 { background-color: rgba(255, 255, 255, 0.1); }
+.dark-panel .border-black\/5 { border-color: rgba(255, 255, 255, 0.09); }
+.dark-panel .border-gray-200 { border-color: rgba(255, 255, 255, 0.14); }
+.dark-panel .border-gray-100 { border-color: rgba(255, 255, 255, 0.1); }
+.dark-panel .bg-blue-50 { background-color: rgba(28, 176, 246, 0.15); }
+.dark-panel .text-gray-300 { color: #56626f; }
+
+/* ===== نص لامع متحرك ===== */
 @keyframes shine {
   to {
     background-position: -200% center;
@@ -29,7 +118,7 @@ body {
   animation: shine 3s linear infinite;
 }
 
-/* تمرير أنيق */
+/* ===== تمرير أنيق ===== */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -41,13 +130,13 @@ body {
   @apply bg-gray-400;
 }
 
-/* اتجاه النصوص الإنجليزية داخل السياق العربي */
+/* ===== اتجاه النصوص الإنجليزية داخل السياق العربي ===== */
 [dir='ltr'] {
   direction: ltr;
   unicode-bidi: isolate;
 }
 
-/* إطار زجاجي للصور الحقيقية */
+/* ===== إطار زجاجي للصور الحقيقية ===== */
 .glass-frame {
   background: rgba(255, 255, 255, 0.45);
   border: 2px solid rgba(255, 255, 255, 0.85);
@@ -58,4 +147,52 @@ body {
   padding: 6px;
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
+}
+
+/* ===== أزرار الإجابات: إحساس ضغط قوي كالألعاب ===== */
+.answer-btn {
+  @apply rounded-2xl border-2 px-4 py-3.5 text-lg font-bold;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease,
+    border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+  will-change: transform;
+}
+.answer-btn:active:not(:disabled) {
+  transform: translateY(2px) scale(0.97);
+}
+.answer-btn-idle {
+  border-color: #e5e7eb;
+  background: var(--card);
+  color: #374151;
+  box-shadow: 0 4px 0 #e5e7eb;
+}
+.answer-btn-idle:hover {
+  background: #f3f4f6;
+  border-color: #58cc02;
+}
+.answer-btn-correct {
+  border-color: #3f9e00;
+  background: linear-gradient(to bottom, #a8e063, #7cc242);
+  color: #fff;
+  box-shadow: 0 4px 0 #3f9e00;
+}
+.answer-btn-wrong {
+  border-color: #b91c1c;
+  background: linear-gradient(to bottom, #f87171, #dc2626);
+  color: #fff;
+  box-shadow: 0 4px 0 #991b1b;
+}
+.answer-btn-dimmed {
+  border-color: rgba(0, 0, 0, 0.04);
+  color: #9ca3af;
+  opacity: 0.55;
+  box-shadow: none;
+}
+html[data-theme='dark'] .answer-btn-idle {
+  border-color: #2b3a49;
+  background: var(--card);
+  color: #d1d5db;
+  box-shadow: 0 4px 0 #0a0f14;
+}
+html[data-theme='dark'] .answer-btn-idle:hover {
+  background: #1f2b38;
 }

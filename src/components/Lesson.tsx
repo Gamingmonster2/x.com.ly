@@ -20,6 +20,7 @@ interface Q {
   word: (typeof WORD_BANK)[number]
   options: string[]
   correct: string
+  real: boolean // مزيج عشوائي: صورة حقيقية أو إيموجي
 }
 
 export function LessonView({
@@ -45,7 +46,9 @@ export function LessonView({
           WORD_BANK.filter((w) => w.en !== word.en && w.level <= word.level + 1).map((w) => w.ar),
           3,
         )
-        return { word, options: shuffle([word.ar, ...distractors]), correct: word.ar }
+        // مزيج عشوائي: أحياناً صورة حقيقية وأحياناً إيموجي
+        const real = hasRealImage(word.en) && Math.random() < 0.55
+        return { word, options: shuffle([word.ar, ...distractors]), correct: word.ar, real }
       }),
     [lesson],
   )
@@ -214,7 +217,7 @@ export function LessonView({
 
   // ===== شاشة الاختبار =====
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-100px)] max-w-md flex-col px-4 py-6">
+    <div className="mx-auto flex min-h-dvh max-w-md flex-col px-4 py-5">
       {/* الرأس */}
       <div className="mb-4 flex items-center justify-between">
         <button
@@ -223,7 +226,7 @@ export function LessonView({
         >
           ✕ خروج
         </button>
-        <div className="flex items-center justify-center gap-2 text-center">
+        <div className="flex items-center gap-2 text-center">
           <span className="text-2xl">{lesson.icon}</span>
           <span className="text-sm font-extrabold text-gray-600">{lesson.titleEn}</span>
         </div>
@@ -232,10 +235,10 @@ export function LessonView({
         </span>
       </div>
 
-      <ProgressBar value={(idx + (answered ? 1 : 0)) / questions.length} className="mb-6" />
+      <ProgressBar value={(idx + (answered ? 1 : 0)) / questions.length} className="mb-4" />
 
       {/* رد فعل البالون */}
-      <div className="pointer-events-none flex h-20 items-center justify-center">
+      <div className="pointer-events-none flex h-16 items-center justify-center">
         <AnimatePresence>
           {feedback && (
             <motion.div
@@ -245,14 +248,14 @@ export function LessonView({
               exit={{ scale: 0.4, opacity: 0 }}
               transition={{ duration: 0.22 }}
             >
-              <BalloonX mood={feedback.mood} size={80} float={false} />
+              <BalloonX mood={feedback.mood} size={72} float={false} />
             </motion.div>
           )}
         </AnimatePresence>
       </div>
 
-      {/* السؤال */}
-      <div className="relative rounded-3xl border-2 border-black/5 bg-white p-6 shadow-sm">
+      {/* السؤال — مستطيل طولي مركّز */}
+      <div className="relative flex flex-1 flex-col justify-center rounded-[28px] border-2 border-black/5 bg-white p-6 shadow-sm">
         {/* نجوم الإجابة الصحيحة */}
         <AnimatePresence>
           {starKey && (
@@ -284,8 +287,8 @@ export function LessonView({
         </AnimatePresence>
 
         <p className="text-center text-sm font-bold text-gray-400">ما معنى هذه الكلمة؟</p>
-        <div className="mt-3 flex items-center justify-center gap-4">
-          {hasRealImage(q.word.en) ? (
+        <div className="mt-4 flex items-center justify-center gap-4">
+          {q.real ? (
             <RealImage word={q.word.en} size={110} />
           ) : (
             <Emoji char={q.word.icon} size={64} />
@@ -294,25 +297,28 @@ export function LessonView({
           <SpeakButtons text={q.word.en} />
         </div>
 
-        <div className="mt-6 grid grid-cols-1 gap-2.5">
+        <div className="mt-7 grid grid-cols-1 gap-3">
           {q.options.map((opt) => {
             const isCorrect = opt === q.correct
             const isPicked = opt === picked
             return (
               <motion.button
                 key={opt}
-                whileTap={answered ? undefined : { scale: 0.97 }}
+                whileTap={answered ? undefined : { scale: 0.95, y: 2 }}
                 onClick={() => pick(opt)}
                 className={cn(
-                  'rounded-2xl border-2 px-4 py-3.5 text-lg font-bold transition-all',
-                  !answered &&
-                    'border-gray-200 bg-white text-gray-700 hover:border-[#58cc02] hover:bg-[#58cc02]/5',
-                  answered && isCorrect && 'border-[#58cc02] bg-[#58cc02]/15 text-[#3f9e00]',
-                  answered && isPicked && !isCorrect && 'border-red-300 bg-red-50 text-red-500',
-                  answered && !isPicked && !isCorrect && 'border-gray-100 text-gray-300',
+                  'answer-btn',
+                  !answered && 'answer-btn-idle',
+                  answered && isCorrect && 'answer-btn-correct',
+                  answered && isPicked && !isCorrect && 'answer-btn-wrong',
+                  answered && !isPicked && !isCorrect && 'answer-btn-dimmed',
                 )}
               >
-                {opt}
+                <span className="flex items-center justify-center gap-2">
+                  {opt}
+                  {answered && isCorrect && <span className="text-xl">✓</span>}
+                  {answered && isPicked && !isCorrect && <span className="text-xl">✗</span>}
+                </span>
               </motion.button>
             )
           })}
