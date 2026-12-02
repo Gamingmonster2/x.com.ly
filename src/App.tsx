@@ -9,7 +9,7 @@ import {
   jumpUnlock,
   saveProfile,
 } from './lib/storage'
-import { loadVoices, setGlobalRate, setGlobalVoice } from './lib/tts'
+import { loadVoices, setGlobalRate, setGlobalVoice, setGlobalVoiceStyle } from './lib/tts'
 import { playSfx } from './lib/sounds'
 import { newUnlocked, type Achievement } from './lib/achievements'
 import { UNITS, type Lesson } from './data/curriculum'
@@ -69,6 +69,7 @@ export default function App() {
   const [now, setNow] = useState(Date.now())
   const [theme, setTheme] = useState<ThemeMode>(readTheme)
   const [gearOpen, setGearOpen] = useState(false)
+  const [resetConfirm, setResetConfirm] = useState(false)
   const sessionStartRef = useRef(Date.now())
   const sessionWordsRef = useRef<Set<string>>(new Set())
 
@@ -95,6 +96,7 @@ export default function App() {
     if (profile) {
       setGlobalRate(profile.speechRate)
       setGlobalVoice(profile.voiceName ?? null)
+      setGlobalVoiceStyle(profile.voiceStyle ?? 'auto')
     }
   }, [profile])
 
@@ -226,10 +228,18 @@ export default function App() {
   }
 
   function handleReset() {
-    setProfile(null)
-    setStage('landing')
-    setActiveLesson(null)
-    setTab('home')
+    setResetConfirm(true)
+  }
+
+  function confirmReset() {
+    // حذف كل الذاكرة المحلية (التقدم والتفضيلات) والبدء من جديد
+    try {
+      localStorage.clear()
+      sessionStorage.clear()
+    } catch {
+      /* تجاهل */
+    }
+    window.location.reload()
   }
 
   if (stage === 'landing') {
@@ -340,6 +350,53 @@ export default function App() {
         )}
       </AnimatePresence>
 
+      {/* تأكيد البدء من جديد */}
+      <AnimatePresence>
+        {resetConfirm && (
+          <motion.div
+            className="fixed inset-0 z-[55] flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setResetConfirm(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.9, y: 20 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.9, y: 20 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-xs overflow-hidden rounded-3xl bg-white text-center shadow-2xl"
+            >
+              <div className="bg-gradient-to-br from-red-400 to-red-600 p-5 text-white">
+                <span className="text-5xl">🗑️</span>
+                <h3 className="mt-2 text-xl font-black">البدء من جديد؟</h3>
+              </div>
+              <div className="p-5">
+                <p className="text-sm font-semibold text-gray-500">
+                  سيتم حذف <span className="font-black text-red-500">كل تقدمك نهائياً</span> من
+                  هذا المتصفح: المستوى، النجوم، الإنجازات، العملات، والكلمات المحفوظة — ولا يمكن
+                  التراجع.
+                </p>
+                <div className="mt-5 space-y-2">
+                  <button
+                    onClick={confirmReset}
+                    className="w-full rounded-2xl bg-red-500 py-3 font-black text-white shadow-[0_4px_0_#b91c1c] active:translate-y-[3px] active:shadow-none"
+                  >
+                    نعم، احذف كل شيء
+                  </button>
+                  <button
+                    onClick={() => setResetConfirm(false)}
+                    className="w-full rounded-2xl bg-gray-100 py-3 font-black text-gray-600"
+                  >
+                    إلغاء
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {activeLesson ? (
         <div className="min-h-dvh">
           <LessonView
@@ -393,6 +450,7 @@ export default function App() {
         onTheme={setTheme}
         onUpdateProfile={updateProfile}
         onGoTab={(t) => setTab(t)}
+        onResetRequest={handleReset}
       />
     </div>
   )

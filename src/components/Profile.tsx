@@ -6,7 +6,7 @@ import { PATH } from '../data/curriculum'
 import { ACHIEVEMENTS, unlockedList } from '../lib/achievements'
 import { GlowCard, Reveal, SectionTitle } from './ui'
 import { cn, leagueOf, levelProgress } from '../lib/utils'
-import { clearProfile, saveProfile, buyHeart, buyAvatar, setAvatar } from '../lib/storage'
+import { buyHeart, buyAvatar, setAvatar } from '../lib/storage'
 import { playSfx } from '../lib/sounds'
 import { getEnglishVoiceOptions, loadVoices, speak, type VoiceCategory } from '../lib/tts'
 
@@ -88,15 +88,14 @@ export function ProfilePage({
   const voiceOptions = getEnglishVoiceOptions()
 
   const VOICE_GROUPS: { category: VoiceCategory; label: string; icon: string }[] = [
-    { category: 'child', label: 'أصوات أطفال', icon: '🧒' },
     { category: 'female', label: 'أصوات نساء', icon: '👩' },
     { category: 'male', label: 'أصوات رجال', icon: '👨' },
     { category: 'other', label: 'أصوات أخرى', icon: '🎙️' },
   ]
 
   function pickVoice(name: string | null) {
-    onUpdateProfile({ ...profile, voiceName: name })
-    speak('Hello, nice to meet you')
+    onUpdateProfile({ ...profile, voiceName: name, voiceStyle: 'auto' })
+    speak('Hello, nice to meet you', { style: 'auto' })
     playSfx('star')
   }
 
@@ -404,7 +403,8 @@ export function ProfilePage({
               )
             })}
             <p className="mt-1.5 text-[10px] font-semibold text-gray-400">
-              الأصوات المتاحة حسب متصفحك ونظامك — بعض الأنظمة لا توفر أصوات أطفال
+              هذه أصوات متصفحك التفصيلية — للاختيار السريع بين أصوات بشرية حقيقية استخدم
+              ترس الإعدادات (رجال/نساء)
             </p>
           </div>
 
@@ -458,18 +458,10 @@ export function ProfilePage({
           </div>
 
           <button
-            onClick={() => {
-              if (confirm('هل تريد حذف كل تقدمك والبدء من جديد؟')) {
-                clearProfile()
-                saveProfile({ ...profile })
-                onReset()
-              }
-            }}
-            className={cn(
-              'mt-3 w-full rounded-2xl py-3 text-sm font-black text-red-400 transition-colors hover:bg-red-50',
-            )}
+            onClick={onReset}
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-red-200 bg-red-50/60 py-3 text-sm font-black text-red-500 transition-colors hover:bg-red-50"
           >
-            🗑️ حذف التقدم والبدء من جديد
+            🗑️ البدء من جديد (حذف كل التقدم)
           </button>
         </GlowCard>
       </Reveal>

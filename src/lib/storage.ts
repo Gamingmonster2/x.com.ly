@@ -10,8 +10,12 @@ export function loadProfile(): Profile | null {
     const raw = localStorage.getItem(KEY)
     if (!raw) return null
     const p = JSON.parse(raw) as Profile
-    // تصحيح المستوى حسب XP
+    // تصحيح المستوى حسب XP + قيم افتراضية للحقول الجديدة
     p.level = levelFromXP(p.xp)
+    if (!p.voiceStyle) p.voiceStyle = 'auto'
+    if (!p.lessonStars) p.lessonStars = {}
+    if (!p.dailyLog) p.dailyLog = { date: todayStr(), count: 0 }
+    if (!p.avatars) p.avatars = []
     return p
   } catch {
     return null
@@ -49,6 +53,7 @@ export function createProfile(name: string, startLevel: number, googleEmail: str
     savedWords: [],
     speechRate: 1,
     voiceName: null,
+    voiceStyle: 'auto',
     dailyGoal: null,
     googleEmail,
   }

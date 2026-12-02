@@ -1,9 +1,9 @@
 // ===== لوحة الإعدادات المنسدلة (من الترس ⚙️) =====
-// تفضيلات سريعة: المظهر، صوت القارئ، اللغة، روابط الحساب والقاموس
+// تفضيلات سريعة: المظهر، صوت القارئ (أصوات بشرية)، اللغة، روابط الحساب والقاموس
 import { motion } from 'framer-motion'
 import type { Profile } from '../types'
 import { cn } from '../lib/utils'
-import { getEnglishVoiceOptions, speak } from '../lib/tts'
+import { speak, type VoiceStyle } from '../lib/tts'
 import { playSfx } from '../lib/sounds'
 
 export type ThemeMode = 'light' | 'dark' | 'sepia'
@@ -14,11 +14,10 @@ const THEMES: { id: ThemeMode; icon: string; label: string }[] = [
   { id: 'sepia', icon: '🌾', label: 'مريح للعين' },
 ]
 
-const VOICE_QUICK: { id: 'auto' | 'male' | 'female' | 'child'; icon: string; label: string }[] = [
-  { id: 'auto', icon: '✨', label: 'تلقائي' },
-  { id: 'male', icon: '👨', label: 'رجل' },
-  { id: 'female', icon: '👩', label: 'امرأة' },
-  { id: 'child', icon: '🧒', label: 'طفل' },
+const VOICE_QUICK: { id: VoiceStyle; icon: string; label: string; desc: string }[] = [
+  { id: 'auto', icon: '✨', label: 'تلقائي', desc: 'أفضل صوت لمتصفحك' },
+  { id: 'male', icon: '👨', label: 'رجل', desc: 'أصوات بشرية رجالية' },
+  { id: 'female', icon: '👩', label: 'امرأة', desc: 'أصوات بشرية نسائية' },
 ]
 
 export function SettingsDrawer({
@@ -29,6 +28,7 @@ export function SettingsDrawer({
   onTheme,
   onUpdateProfile,
   onGoTab,
+  onResetRequest,
 }: {
   open: boolean
   onClose: () => void
@@ -37,20 +37,14 @@ export function SettingsDrawer({
   onTheme: (t: ThemeMode) => void
   onUpdateProfile: (p: Profile) => void
   onGoTab: (tab: 'dictionary' | 'profile') => void
+  onResetRequest?: () => void
 }) {
-  function pickVoice(cat: 'auto' | 'male' | 'female' | 'child') {
-    if (cat === 'auto') {
-      onUpdateProfile({ ...profile, voiceName: null })
-    } else {
-      const v = getEnglishVoiceOptions().find((o) => o.category === cat)
-      if (v) onUpdateProfile({ ...profile, voiceName: v.name })
-    }
-    speak('Hello, I am your voice teacher')
+  function pickStyle(style: VoiceStyle) {
+    onUpdateProfile({ ...profile, voiceStyle: style })
+    // استمع فوراً بالنمط الجديد (دون انتظار التحديث)
+    speak('Hello! This is your new voice.', { style })
     playSfx('star')
   }
-
-  // معرفة الصوت الحالي المختار
-  const currentVoice = getEnglishVoiceOptions().find((v) => v.name === profile.voiceName)
 
   return (
     <motion.div
@@ -141,31 +135,26 @@ export function SettingsDrawer({
 
         {/* صوت القارئ */}
         <p className="mb-2 text-sm font-black text-gray-600">🎙️ صوت القارئ</p>
-        <div className="mb-2 grid grid-cols-2 gap-2">
-          {VOICE_QUICK.map((v) => {
-            const active =
-              v.id === 'auto'
-                ? profile.voiceName === null
-                : currentVoice?.category === v.id
-            return (
-              <button
-                key={v.id}
-                onClick={() => pickVoice(v.id)}
-                className={cn(
-                  'flex items-center justify-center gap-1.5 rounded-2xl border-2 px-2 py-2.5 text-sm font-black transition-colors',
-                  active
-                    ? 'border-[#1cb0f6] bg-blue-50 text-blue-600'
-                    : 'border-gray-200 text-gray-500 hover:border-gray-300',
-                )}
-              >
-                <span>{v.icon}</span>
-                {v.label}
-              </button>
-            )
-          })}
+        <div className="mb-1 grid grid-cols-3 gap-2">
+          {VOICE_QUICK.map((v) => (
+            <button
+              key={v.id}
+              onClick={() => pickStyle(v.id)}
+              className={cn(
+                'flex flex-col items-center gap-1 rounded-2xl border-2 px-1 py-2.5 text-xs font-black transition-colors',
+                profile.voiceStyle === v.id
+                  ? 'border-[#1cb0f6] bg-blue-50 text-blue-600'
+                  : 'border-gray-200 text-gray-500 hover:border-gray-300',
+              )}
+            >
+              <span className="text-xl">{v.icon}</span>
+              {v.label}
+            </button>
+          ))}
         </div>
         <p className="mb-4 text-[10px] font-semibold text-gray-400">
-          الصوت الكامل مع القائمة التفصيلية في الملف الشخصي
+          💡 رجل/امرأة = أصوات بشرية حقيقية من مكتبات مجانية — إن لم تتوفر الكلمة تُقرأ بصوت
+          متصفحك. وتلقائي يختار أفضل صوت لمتصفحك (إيدج/كروم/سفاري)
         </p>
 
         {/* اللغة */}
@@ -181,6 +170,19 @@ export function SettingsDrawer({
             🇬🇧 English <span className="text-[9px]">قريباً</span>
           </button>
         </div>
+
+        {/* البدء من جديد */}
+        {onResetRequest && (
+          <button
+            onClick={() => {
+              onClose()
+              onResetRequest()
+            }}
+            className="mb-2 flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-red-200 bg-red-50/50 px-3 py-2.5 text-sm font-black text-red-500 transition-colors hover:bg-red-50"
+          >
+            🗑️ البدء من جديد
+          </button>
+        )}
 
         <p className="mt-auto pt-4 text-center text-[10px] font-bold text-gray-400">
           X.com.ly — طريقك المختصر لإتقان الإنجليزية 🎈

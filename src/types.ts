@@ -20,7 +20,8 @@ export interface Profile {
   heartBonus: number // قلوب إضافية دائمة (0-2)
   savedWords: string[] // كلمات محفوظة في القاموس
   speechRate: number // سرعة النطق 0.5-1.5
-  voiceName: string | null // الصوت المفضل (null = تلقائي)
+  voiceName: string | null // صوت المتصفح المحدد (null = تلقائي)
+  voiceStyle: 'auto' | 'male' | 'female' // نمط الصوت: تلقائي/رجال/نساء (أصوات بشرية)
   dailyGoal: number | null // هدف الجلسة بالدقائق (null = بلا هدف)
   googleEmail: string | null // بريد جوجل المرتبط (إن سجّل بجوجل)
 }
