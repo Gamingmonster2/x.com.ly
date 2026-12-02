@@ -29,6 +29,13 @@ export function loadVoices() {
   window.speechSynthesis.onvoiceschanged = () => {
     cachedVoices = window.speechSynthesis.getVoices()
   }
+  // إيدج/كروم أحياناً يتأخرون بتحميل قائمة الأصوات — إعادة المحاولة
+  setTimeout(() => {
+    cachedVoices = window.speechSynthesis.getVoices()
+  }, 300)
+  setTimeout(() => {
+    cachedVoices = window.speechSynthesis.getVoices()
+  }, 1500)
 }
 
 // ===== تصنيف الأصوات (رجل/امرأة) =====
@@ -124,12 +131,29 @@ export function getArabicVoiceOptions(): VoiceOption[] {
     .map((v) => ({ name: v.name, lang: v.lang, category: 'other' as VoiceCategory }))
 }
 
-// ===== تشغيل صوت من رابط =====
-export function speakViaAudio(url: string, onEnd?: () => void) {
-  const audio = new Audio(url)
-  audio.onended = () => onEnd?.()
-  audio.onerror = () => onEnd?.()
-  audio.play().catch(() => onEnd?.())
+// ===== تشغيل صوت من رابط مع تأكيد حقيقي للنجاح =====
+// يعيد true فقط عندما يبدأ الصوت بالتحميل فعلاً (canplay) — وإلا fallback للمصدر التالي
+function playAudioUrl(url: string, timeoutMs = 4000): Promise<boolean> {
+  return new Promise((resolve) => {
+    let settled = false
+    const done = (ok: boolean) => {
+      if (!settled) {
+        settled = true
+        clearTimeout(timer)
+        resolve(ok)
+      }
+    }
+    const timer = setTimeout(() => done(false), timeoutMs)
+    try {
+      const audio = new Audio()
+      audio.oncanplay = () => done(true) // بدأ التحميل والتشغيل فعلاً
+      audio.onerror = () => done(false)
+      audio.src = url
+      audio.play().catch(() => done(false))
+    } catch {
+      done(false)
+    }
+  })
 }
 
 // رابط صوت جوجل المجاني
@@ -157,41 +181,44 @@ function hashStr(s: string): number {
   return h
 }
 
-// المصدر 1: StreamElements — صوت بشري مباشر
-function speakViaStreamElements(text: string, gender: 'male' | 'female', onEnd?: () => void): boolean {
-  try {
-    const list = SE_VOICES[gender]
-    const voice = list[hashStr(text) % list.length]
-    speakViaAudio(
-      `https://api.streamelements.com/kappa/v2/speech?voice=${voice}&text=${encodeURIComponent(text)}`,
-      onEnd,
-    )
-    return true
-  } catch {
-    return false
-  }
+// المصدر 1: StreamElements — رابط صوت بشري مباشر
+function streamElementsUrl(text: string, gender: 'male' | 'female'): string {
+  const list = SE_VOICES[gender]
+  const voice = list[hashStr(text) % list.length]
+  return `https://api.streamelements.com/kappa/v2/speech?voice=${voice}&text=${encodeURIComponent(text)}`
 }
 
-// المصدر 2: TikTok TTS — نطق بشري طبيعي جداً
-async function speakViaTikTok(text: string, gender: 'male' | 'female', onEnd?: () => void): Promise<boolean> {
+// المصدر 2: TikTok TTS — نطق بشري طبيعي جداً (مع تخزين مؤقت)
+const tiktokCache = new Map<string, string>()
+
+async function tiktokAudioUrl(text: string, gender: 'male' | 'female'): Promise<string | null> {
+  const list = TT_VOICES[gender]
+  const voice = list[hashStr(text) % list.length]
+  const key = `${voice}:${text}`
+  const hit = tiktokCache.get(key)
+  if (hit) return hit
   try {
-    const list = TT_VOICES[gender]
-    const voice = list[hashStr(text) % list.length]
     const res = await fetch('https://tiktok-tts.weilnet.workers.dev/api/generation', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text, voice }),
     })
     const data = (await res.json()) as { success?: boolean; data?: string }
-    if (!data?.success || !data?.data) return false
+    if (!data?.success || !data?.data) return null
     const bin = atob(data.data)
     const bytes = new Uint8Array(bin.length)
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
     const blob = new Blob([bytes], { type: 'audio/mpeg' })
-    speakViaAudio(URL.createObjectURL(blob), onEnd)
-    return true
+    const url = URL.createObjectURL(blob)
+    // حد التخزين المؤقت 150 صوتاً
+    if (tiktokCache.size > 150) {
+      const first = tiktokCache.keys().next().value
+      if (first) tiktokCache.delete(first)
+    }
+    tiktokCache.set(key, url)
+    return url
   } catch {
-    return false
+    return null
   }
 }
 
@@ -227,37 +254,29 @@ function speakWithSynthesis(
   }
 }
 
-// المصدر 4: جوجل
-function speakWithGoogle(text: string, onEnd?: () => void): boolean {
-  try {
-    const lang = isArabicText(text) ? 'ar' : 'en'
-    speakViaAudio(googleTtsUrl(text, lang), onEnd)
-    return true
-  } catch {
-    return false
-  }
+// المصدر 4: جوجل — ينتظر التأكيد الحقيقي
+function speakWithGoogle(text: string): Promise<boolean> {
+  const lang = isArabicText(text) ? 'ar' : 'en'
+  return playAudioUrl(googleTtsUrl(text, lang), 3000)
 }
 
 // المصدر 5: قاموس الكلمات
-export async function speakWithDictionary(word: string, onEnd?: () => void): Promise<boolean> {
+async function dictionaryAudioUrl(word: string): Promise<string | null> {
   try {
     const res = await fetch(
       `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`,
     )
-    if (!res.ok) return false
+    if (!res.ok) return null
     const data = (await res.json()) as Array<{
       phonetics?: Array<{ audio?: string }>
     }>
-    const audioUrl = data[0]?.phonetics?.find((p) => p.audio)?.audio
-    if (!audioUrl) return false
-    speakViaAudio(audioUrl, onEnd)
-    return true
+    return data[0]?.phonetics?.find((p) => p.audio)?.audio ?? null
   } catch {
-    return false
+    return null
   }
 }
 
-// ===== الدالة الموحدة: سلسلة مصادر حسب النمط المختار =====
+// ===== الدالة الموحدة: سلسلة مصادر حقيقية مع تأكيد نجاح كل مصدر =====
 export async function speak(
   text: string,
   opts: { rate?: number; onEnd?: () => void; style?: VoiceStyle } = {},
@@ -267,20 +286,35 @@ export async function speak(
   if (!clean) return
   const st = style ?? globalStyle
 
-  // نمط رجل/امرأة: أصوات بشرية أولاً (إن كانت إنجليزية)
+  // 1) نمط رجل/امرأة: أصوات بشرية أولاً (إن كانت إنجليزية)
   if (st !== 'auto' && !isArabicText(clean)) {
-    if (speakViaStreamElements(clean, st, onEnd)) return
-    if (await speakViaTikTok(clean, st, onEnd)) return
+    if (await playAudioUrl(streamElementsUrl(clean, st), 3500)) {
+      onEnd?.()
+      return
+    }
+    const tt = await tiktokAudioUrl(clean, st)
+    if (tt && (await playAudioUrl(tt, 4500))) {
+      onEnd?.()
+      return
+    }
   }
 
-  // المتصفح (مع تفضيل الجنس المختار)
+  // 2) صوت المتصفح (مع تفضيل الجنس المختار)
   if (speakWithSynthesis(clean, rate, onEnd, st === 'auto' ? null : st)) return
-  // جوجل
-  if (speakWithGoogle(clean, onEnd)) return
-  // قاموس الكلمات الإنجليزية
+
+  // 3) جوجل
+  if (await speakWithGoogle(clean)) {
+    onEnd?.()
+    return
+  }
+
+  // 4) قاموس الكلمات الإنجليزية
   if (!clean.includes(' ') && !isArabicText(clean)) {
-    const ok = await speakWithDictionary(clean, onEnd)
-    if (ok) return
+    const dict = await dictionaryAudioUrl(clean)
+    if (dict && (await playAudioUrl(dict, 3000))) {
+      onEnd?.()
+      return
+    }
   }
   onEnd?.()
 }
