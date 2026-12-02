@@ -101,9 +101,9 @@ export function Landing({
           >
             <BalloonX mood="excited" size={110} />
           </motion.div>
-          <h1 className="mt-3 text-3xl font-black text-gray-800">
-            <ShinyText className="text-[#58cc02]">X</ShinyText>
-            <span className="mx-0.5 text-gray-300">.</span>com.ly
+          <h1 dir="ltr" className="mt-3 flex items-baseline justify-center gap-1 text-gray-800">
+            <ShinyText className="text-5xl font-black text-[#58cc02]">X</ShinyText>
+            <span className="text-2xl font-black text-gray-400">.com.ly</span>
           </h1>
           <p className="mt-1.5 text-sm font-black text-gray-500">
             طريقك المختصر لإتقان الإنجليزية

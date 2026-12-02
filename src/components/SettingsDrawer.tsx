@@ -5,6 +5,7 @@ import type { Profile } from '../types'
 import { cn } from '../lib/utils'
 import { speak, type VoiceStyle } from '../lib/tts'
 import { playSfx } from '../lib/sounds'
+import { isIOS } from '../lib/pwaInstall'
 
 export type ThemeMode = 'light' | 'dark' | 'sepia'
 
@@ -29,6 +30,8 @@ export function SettingsDrawer({
   onUpdateProfile,
   onGoTab,
   onResetRequest,
+  canInstall = false,
+  onInstall,
 }: {
   open: boolean
   onClose: () => void
@@ -38,6 +41,8 @@ export function SettingsDrawer({
   onUpdateProfile: (p: Profile) => void
   onGoTab: (tab: 'dictionary' | 'profile') => void
   onResetRequest?: () => void
+  canInstall?: boolean
+  onInstall?: () => void
 }) {
   function pickStyle(style: VoiceStyle) {
     onUpdateProfile({ ...profile, voiceStyle: style })
@@ -171,6 +176,24 @@ export function SettingsDrawer({
           </button>
         </div>
 
+        {/* تثبيت التطبيق */}
+        <p className="mb-2 text-sm font-black text-gray-600">📲 التطبيق</p>
+        {canInstall ? (
+          <button
+            onClick={onInstall}
+            className="mb-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-l from-[#58cc02] to-[#4cb504] px-3 py-3 text-sm font-black text-white shadow-[0_4px_0_#3f9e00] active:translate-y-[3px] active:shadow-none"
+          >
+            <img src="/icon-192.png" alt="" className="h-6 w-6 rounded-lg" />
+            ثبّت التطبيق على جهازك
+          </button>
+        ) : (
+          <div className="mb-4 rounded-2xl border-2 border-dashed border-gray-200 p-3 text-[11px] font-bold leading-relaxed text-gray-400">
+            {isIOS()
+              ? '📱 على آيفون: اضغط زر المشاركة (المربع مع سهم) في سفاري ← «إضافة إلى الشاشة الرئيسية»'
+              : '📱 إن لم يظهر زر التثبيت، استخدم قائمة المتصفح ← «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»'}
+          </div>
+        )}
+
         {/* البدء من جديد */}
         {onResetRequest && (
           <button
@@ -185,7 +208,7 @@ export function SettingsDrawer({
         )}
 
         <p className="mt-auto pt-4 text-center text-[10px] font-bold text-gray-400">
-          X.com.ly — طريقك المختصر لإتقان الإنجليزية 🎈
+          <span dir="ltr">X.com.ly</span> — طريقك المختصر لإتقان الإنجليزية 🎈
         </p>
       </motion.div>
     </motion.div>

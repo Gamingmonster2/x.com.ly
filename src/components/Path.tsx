@@ -254,15 +254,13 @@ export function Path({
                       return (
                         <div
                           key={lesson.id}
-                          className="flex justify-center"
-                          style={{
-                            transform:
-                              row % 2 === 1
-                                ? col === 0
-                                  ? 'translateX(46px)'
-                                  : 'translateX(-46px)'
-                                : undefined,
-                          }}
+                          className={cn(
+                            'flex justify-center',
+                            row % 2 === 1 &&
+                              (col === 0
+                                ? 'translate-x-[26px] sm:translate-x-[46px]'
+                                : '-translate-x-[26px] sm:-translate-x-[46px]'),
+                          )}
                         >
                           <motion.button
                             whileTap={{ scale: 0.9 }}

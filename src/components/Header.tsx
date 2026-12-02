@@ -26,9 +26,10 @@ export function Header({
           title="الصفحة الرئيسية"
         >
           <BalloonX mood={mood} size={40} float={false} />
-          <span className="hidden text-right leading-tight sm:block">
+          <span dir="ltr" className="hidden text-right leading-tight sm:block">
             <span className="block text-base font-black tracking-tight text-gray-800">
-              <span className="text-[#58cc02]">X</span>.com.ly
+              <span className="text-xl text-[#58cc02]">X</span>
+              <span className="text-xs text-gray-400">.com.ly</span>
             </span>
             <span className="block text-[9px] font-medium text-gray-400">
               طريقك المختصر للإنجليزية

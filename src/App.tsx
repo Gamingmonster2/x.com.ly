@@ -27,6 +27,7 @@ import { ProfilePage } from './components/Profile'
 import { Victory } from './components/Victory'
 import { BalloonX } from './components/BalloonX'
 import { SettingsDrawer, type ThemeMode } from './components/SettingsDrawer'
+import { initPwaInstall, onInstallStateChange, promptInstall, isIOS, isStandalone } from './lib/pwaInstall'
 
 const LONG_SESSION_MS = 30 * 60 * 1000 // 30 دقيقة
 
@@ -70,8 +71,22 @@ export default function App() {
   const [theme, setTheme] = useState<ThemeMode>(readTheme)
   const [gearOpen, setGearOpen] = useState(false)
   const [resetConfirm, setResetConfirm] = useState(false)
+  const [pwaCanInstall, setPwaCanInstall] = useState(false)
+  const [pwaBanner, setPwaBanner] = useState(() => {
+    try {
+      return sessionStorage.getItem('x_pwa_dismissed') !== '1'
+    } catch {
+      return true
+    }
+  })
   const sessionStartRef = useRef(Date.now())
   const sessionWordsRef = useRef<Set<string>>(new Set())
+
+  // 📲 جاهزية تثبيت التطبيق
+  useEffect(() => {
+    initPwaInstall()
+    return onInstallStateChange(setPwaCanInstall)
+  }, [])
 
   // 🎨 تطبيق الوضع على الصفحة
   useEffect(() => {
@@ -259,8 +274,64 @@ export default function App() {
     goalRemaining = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`
   }
 
+  // هل يجب إظهار شريط التثبيت؟
+  const showInstallBanner =
+    pwaBanner && pwaCanInstall && !activeLesson && !isStandalone() && stage === 'app'
+
+  async function handleInstall() {
+    const ok = await promptInstall()
+    if (ok) {
+      playSfx('complete')
+      setPwaBanner(false)
+    }
+  }
+
+  function dismissInstallBanner() {
+    setPwaBanner(false)
+    try {
+      sessionStorage.setItem('x_pwa_dismissed', '1')
+    } catch {
+      /* تجاهل */
+    }
+  }
+
   return (
     <div className="min-h-dvh">
+      {/* شريط تثبيت التطبيق */}
+      <AnimatePresence>
+        {showInstallBanner && (
+          <motion.div
+            initial={{ y: -80, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: -80, opacity: 0 }}
+            className="fixed inset-x-3 top-3 z-50"
+          >
+            <div className="mx-auto flex max-w-md items-center gap-3 rounded-2xl border-2 border-[#3f9e00] bg-gradient-to-l from-[#58cc02] to-[#4cb504] px-4 py-3 shadow-xl">
+              <img src="/icon-192.png" alt="" className="h-10 w-10 rounded-xl shadow" />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-black text-white">📲 ثبّت <span dir="ltr">X.com.ly</span> على جهازك!</p>
+                <p className="text-[11px] font-bold text-white/85">
+                  يعمل كتطبيق حقيقي — أسرع وبلا متصفح
+                </p>
+              </div>
+              <button
+                onClick={handleInstall}
+                className="shrink-0 rounded-xl bg-white px-3.5 py-2 text-sm font-black text-[#3f9e00] shadow active:scale-95"
+              >
+                تثبيت
+              </button>
+              <button
+                onClick={dismissInstallBanner}
+                className="shrink-0 text-white/80 active:scale-90"
+                aria-label="إخفاء"
+              >
+                ✕
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* شاشة النصر الخاصة */}
       <AnimatePresence>
         {victory && (
@@ -451,6 +522,8 @@ export default function App() {
         onUpdateProfile={updateProfile}
         onGoTab={(t) => setTab(t)}
         onResetRequest={handleReset}
+        canInstall={pwaCanInstall}
+        onInstall={handleInstall}
       />
     </div>
   )
