@@ -30,7 +30,7 @@ export function clearProfile() {
   localStorage.removeItem(KEY)
 }
 
-export function createProfile(name: string, startLevel: number): Profile {
+export function createProfile(name: string, startLevel: number, googleEmail: string | null = null): Profile {
   const p: Profile = {
     name: name.trim(),
     level: startLevel,
@@ -50,6 +50,7 @@ export function createProfile(name: string, startLevel: number): Profile {
     speechRate: 1,
     voiceName: null,
     dailyGoal: null,
+    googleEmail,
   }
   saveProfile(p)
   return p

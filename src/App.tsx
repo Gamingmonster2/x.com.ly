@@ -61,6 +61,7 @@ export default function App() {
   const [stage, setStage] = useState<'landing' | 'test' | 'app'>('landing')
   const [activeLesson, setActiveLesson] = useState<Lesson | null>(null)
   const [pendingName, setPendingName] = useState('')
+  const [pendingGoogleEmail, setPendingGoogleEmail] = useState<string | null>(null)
   const [toast, setToast] = useState<Achievement[]>([])
   const [victory, setVictory] = useState<{ title: string; message: string } | null>(null)
   const [exitConfirm, setExitConfirm] = useState(false)
@@ -153,19 +154,20 @@ export default function App() {
     setProfile(p)
   }
 
-  function handleStart(name: string, startLevel: number | 'test') {
+  function handleStart(name: string, startLevel: number | 'test', googleEmail?: string | null) {
     if (startLevel === 'test') {
       setPendingName(name)
+      setPendingGoogleEmail(googleEmail ?? null)
       setStage('test')
       return
     }
-    setProfile(createProfile(name, startLevel))
+    setProfile(createProfile(name, startLevel, googleEmail ?? null))
     setStage('app')
     setTab('home')
   }
 
   function handleTestFinish(level: number) {
-    setProfile(createProfile(pendingName, level))
+    setProfile(createProfile(pendingName, level, pendingGoogleEmail))
     setStage('app')
     setTab('home')
   }

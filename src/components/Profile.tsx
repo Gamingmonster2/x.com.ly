@@ -140,6 +140,11 @@ export function ProfilePage({
                 <p className="mt-0.5 text-sm font-bold text-white/90">
                   {league.icon} دوري {league.name} — المستوى {profile.level}
                 </p>
+                {profile.googleEmail && (
+                  <p className="mt-0.5 text-[11px] font-bold text-white/80">
+                    ✓ مرتبط بجوجل: {profile.googleEmail}
+                  </p>
+                )}
                 <button
                   onClick={() => setEditing(true)}
                   className="mt-1 rounded-lg bg-white/20 px-2 py-0.5 text-[11px] font-black text-white transition-colors hover:bg-white/30"
