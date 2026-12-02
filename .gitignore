@@ -1,0 +1,15 @@
+# التبعيات والبناء
+node_modules/
+dist/
+
+# ملفات محلية غير مطلوبة في المستودع
+index.htmk
+sound-picker.html
+*.log
+.DS_Store
+Thumbs.db
+
+# ملفات بيئة
+.env
+.env.*
+!.env.example

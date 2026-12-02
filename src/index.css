@@ -1,0 +1,48 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  direction: rtl;
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-[#f6f9f3] font-sans text-gray-800 antialiased;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(88, 204, 2, 0.08), transparent),
+    radial-gradient(ellipse 60% 40% at 100% 20%, rgba(28, 176, 246, 0.05), transparent);
+  background-attachment: fixed;
+}
+
+/* نص لامع متحرك */
+@keyframes shine {
+  to {
+    background-position: -200% center;
+  }
+}
+.animate-shine {
+  animation: shine 3s linear infinite;
+}
+
+/* تمرير أنيق */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  @apply rounded-full bg-gray-300;
+}
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-gray-400;
+}
+
+/* اتجاه النصوص الإنجليزية داخل السياق العربي */
+[dir='ltr'] {
+  direction: ltr;
+  unicode-bidi: isolate;
+}

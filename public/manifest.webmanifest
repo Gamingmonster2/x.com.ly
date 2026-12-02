@@ -1,0 +1,20 @@
+{
+  "name": "X.com.ly — تعلم الإنجليزية",
+  "short_name": "X.com.ly",
+  "description": "طريقك المختصر لإتقان الإنجليزية: منهج متدرج، كلمات، جمل، ومحادثات.",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#f6f9f3",
+  "theme_color": "#58cc02",
+  "orientation": "portrait",
+  "lang": "ar",
+  "dir": "rtl",
+  "icons": [
+    {
+      "src": "/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
