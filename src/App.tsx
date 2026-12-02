@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import type { Profile, Tab } from './types'
 import { loadProfile, createProfile, refreshStreak, completeLesson, jumpUnlock } from './lib/storage'
 import { loadVoices, setGlobalRate } from './lib/tts'
+import { playSfx } from './lib/sounds'
 import { newUnlocked, type Achievement } from './lib/achievements'
-import type { Lesson } from './data/curriculum'
+import { UNITS, type Lesson } from './data/curriculum'
 import { Header } from './components/Header'
 import { BottomNav } from './components/BottomNav'
 import { Landing } from './components/Landing'
@@ -16,6 +17,9 @@ import { Sentences } from './components/Sentences'
 import { Dictionary } from './components/Dictionary'
 import { Conversation } from './components/Conversation'
 import { ProfilePage } from './components/Profile'
+import { Victory } from './components/Victory'
+
+const LONG_SESSION_MS = 30 * 60 * 1000 // 30 دقيقة
 
 export default function App() {
   const [profile, setProfile] = useState<Profile | null>(() => loadProfile())
@@ -24,6 +28,8 @@ export default function App() {
   const [activeLesson, setActiveLesson] = useState<Lesson | null>(null)
   const [pendingName, setPendingName] = useState('')
   const [toast, setToast] = useState<Achievement[]>([])
+  const [victory, setVictory] = useState<{ title: string; message: string } | null>(null)
+  const sessionStartRef = useRef(Date.now())
 
   useEffect(() => {
     loadVoices()
@@ -68,10 +74,44 @@ export default function App() {
 
   function handleLessonComplete(xp: number, stars: number, coins: number) {
     if (!profile || !activeLesson) return
+    // هل كانت الوحدة كاملة قبل هذا الدرس؟
+    const unit = UNITS.find((u) => u.lessons.some((l) => l.id === activeLesson.id))
+    const wasUnitDone = unit
+      ? unit.lessons.every((l) => profile.completedLessons.includes(l.id))
+      : true
+
     const p = completeLesson(profile, activeLesson.id, xp, stars, coins)
     updateProfile(p)
     setActiveLesson(null)
     setTab('home')
+
+    // 🏆 مكافأة النصر (الصوت الصوتي يظهر هنا فقط):
+    // 1) إتمام وحدة كاملة لأول مرة
+    if (unit && !wasUnitDone) {
+      const isUnitDoneNow = unit.lessons.every((l) => p.completedLessons.includes(l.id))
+      if (isUnitDoneNow) {
+        setTimeout(() => {
+          playSfx('victory')
+          setVictory({
+            title: 'أنت فزت!',
+            message: `أكملت وحدة «${unit.title}» بالكامل — إنجاز عظيم يا بطل!`,
+          })
+        }, 700)
+        return
+      }
+    }
+    // 2) جلسة تعلم طويلة متواصلة (كل 30 دقيقة)
+    const elapsed = Date.now() - sessionStartRef.current
+    if (elapsed >= LONG_SESSION_MS) {
+      sessionStartRef.current = Date.now()
+      setTimeout(() => {
+        playSfx('victory')
+        setVictory({
+          title: 'أنت فزت!',
+          message: `لعبت ${Math.round(elapsed / 60000)} دقيقة متواصلة — هذا التزام الأبطال!`,
+        })
+      }, 700)
+    }
   }
 
   function handleJump(lessonId: string, method: 'test' | 'coins'): boolean {
@@ -101,6 +141,17 @@ export default function App() {
 
   return (
     <div className="min-h-dvh">
+      {/* شاشة النصر الخاصة */}
+      <AnimatePresence>
+        {victory && (
+          <Victory
+            title={victory.title}
+            message={victory.message}
+            onClose={() => setVictory(null)}
+          />
+        )}
+      </AnimatePresence>
+
       {/* إشعار الإنجازات */}
       <AnimatePresence>
         {toast.length > 0 && (

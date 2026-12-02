@@ -4,6 +4,7 @@ import { motion } from 'framer-motion'
 import { WORD_BANK } from '../data/words'
 import { UNITS } from '../data/curriculum'
 import type { Profile } from '../types'
+import { Emoji } from './Emoji'
 import { GlowCard, SectionTitle } from './ui'
 import { cn } from '../lib/utils'
 import { speak } from '../lib/tts'
@@ -117,7 +118,7 @@ export function Dictionary({
           return (
             <GlowCard key={`${w.en}-${w.level}`} className="p-3">
               <div className="flex items-center gap-3">
-                <span className="text-3xl">{w.icon}</span>
+                <Emoji char={w.icon} size={40} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <p className="truncate font-extrabold text-gray-800" dir="ltr">

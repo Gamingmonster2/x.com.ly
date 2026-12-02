@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { LETTERS, type Letter } from '../data/letters'
 import { BalloonX } from './BalloonX'
+import { Emoji } from './Emoji'
 import { GlowCard, Reveal, SectionTitle } from './ui'
 import { cn } from '../lib/utils'
 import { speak } from '../lib/tts'
@@ -62,7 +63,7 @@ export function Letters() {
                   {l.letter}
                   <span className="text-lg text-gray-400">{l.small}</span>
                 </span>
-                <span className="mt-0.5 text-2xl">{l.icon}</span>
+                <Emoji char={l.icon} size={34} className="mt-0.5" />
                 <span className="mt-1 text-xs font-extrabold text-gray-600">{l.nameAr}</span>
                 <button
                   onClick={(e) => {
@@ -106,7 +107,7 @@ export function Letters() {
               <p className="mt-1 text-lg font-black text-gray-500">تُنطق «{selected.nameAr}»</p>
 
               <div className="mt-4 flex items-center justify-center gap-3 rounded-2xl bg-gray-50 p-4">
-                <span className="text-4xl">{selected.icon}</span>
+                <Emoji char={selected.icon} size={56} />
                 <div className="text-right">
                   <p className="text-xl font-black text-gray-800">{selected.word}</p>
                   <p className="text-sm font-semibold text-gray-500">{selected.wordAr}</p>

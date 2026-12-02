@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { SENTENCE_CATEGORIES } from '../data/sentences'
 import { BalloonX } from './BalloonX'
+import { Emoji } from './Emoji'
 import { GlowCard, ProgressBar, Reveal, SectionTitle } from './ui'
 import { cn, pickN, shuffle } from '../lib/utils'
 import { speak } from '../lib/tts'
@@ -69,7 +70,7 @@ export function Sentences() {
           {cat.sentences.map((s, i) => (
             <Reveal key={s.en} delay={Math.min(i * 0.03, 0.25)}>
               <GlowCard className="flex items-center gap-3 p-4">
-                <span className="text-2xl">{cat.icon}</span>
+                <Emoji char={cat.icon} size={30} />
                 <div className="flex-1">
                   <p className="font-extrabold text-gray-800" dir="ltr">
                     {s.en}

@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { SCENARIOS, type Scenario } from '../data/conversations'
 import type { Profile } from '../types'
 import { BalloonX } from './BalloonX'
+import { Emoji } from './Emoji'
 import { GlowCard, ProgressBar, Reveal, SectionTitle, burstConfetti } from './ui'
 import { cn } from '../lib/utils'
 import { speak } from '../lib/tts'
@@ -35,10 +36,10 @@ export function Conversation({
               <button onClick={() => setScenario(s)} className="w-full">
                 <GlowCard className="flex items-center gap-4 p-5 transition-transform hover:-translate-y-1">
                   <span
-                    className="flex h-14 w-14 items-center justify-center rounded-2xl text-3xl"
+                    className="flex h-14 w-14 items-center justify-center rounded-2xl"
                     style={{ background: `${s.color}1a` }}
                   >
-                    {s.icon}
+                    <Emoji char={s.icon} size={34} />
                   </span>
                   <div className="text-right">
                     <p className="text-lg font-black text-gray-800">{s.title}</p>

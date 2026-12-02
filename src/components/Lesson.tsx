@@ -6,6 +6,7 @@ import { lessonXP } from '../data/curriculum'
 import { WORD_BANK } from '../data/words'
 import type { Mood } from '../types'
 import { BalloonX } from './BalloonX'
+import { Emoji } from './Emoji'
 import { BigButton, ProgressBar, burstConfetti } from './ui'
 import { cn, pickN, shuffle } from '../lib/utils'
 import { speak } from '../lib/tts'
@@ -266,7 +267,7 @@ export function LessonView({
 
         <p className="text-center text-sm font-bold text-gray-400">ما معنى هذه الكلمة؟</p>
         <div className="mt-3 flex items-center justify-center gap-3">
-          <span className="text-5xl">{q.word.icon}</span>
+          <Emoji char={q.word.icon} size={64} />
           <h3 className="text-3xl font-black tracking-tight text-gray-800">{q.word.en}</h3>
           <button
             onClick={() => speak(q.word.en)}

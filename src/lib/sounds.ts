@@ -2,17 +2,19 @@
 // الأصوات محفوظة في public/sounds/ — كل حدث لديه عدة ملفات تتبدل عشوائياً
 // بدون تكرار متتالي، مع نغمة احتياطية (Web Audio) إن تعذر التشغيل.
 
-export type SfxName = 'correct' | 'wrong' | 'complete' | 'star'
+export type SfxName = 'correct' | 'wrong' | 'complete' | 'star' | 'victory'
 
 const SFX: Record<SfxName, string[]> = {
   // 5 أصوات نجاح مختلفة
   correct: [1, 2, 3, 4, 5].map((i) => `/sounds/correct/${i}.mp3`),
   // 3 أصوات خطأ مختلفة
   wrong: [1, 2, 3].map((i) => `/sounds/wrong/${i}.mp3`),
-  // صوتان للاحتفال بالإتمام
-  complete: [1, 2].map((i) => `/sounds/complete/${i}.mp3`),
+  // صوت الاحتفال بالإتمام (آلات فقط — بدون صوت بشري)
+  complete: [1].map((i) => `/sounds/complete/${i}.mp3`),
   // صوتان لرنّة النجمة
   star: [1, 2].map((i) => `/sounds/star/${i}.mp3`),
+  // صوت «You Win» الصوتي — مكافأة خاصة فقط (إتمام وحدة أو جلسة طويلة)
+  victory: [1].map((i) => `/sounds/victory/${i}.mp3`),
 }
 
 // تتبع آخر صوت لتجنب تكراره مباشرة
@@ -74,6 +76,7 @@ const FALLBACKS: Record<SfxName, () => void> = {
   wrong: () => beep([311, 233], 0.18, 'triangle'), // «نو» خفيفة هابطة
   complete: () => beep([523.25, 659.25, 783.99, 1046.5], 0.15), // سلم صاعد احتفالي
   star: () => beep([1567.98], 0.16, 'triangle'), // رنّة نجمة عالية
+  victory: () => beep([523.25, 659.25, 783.99, 1046.5, 1318.5], 0.18), // انتصار ممتد
 }
 
 let muted = false

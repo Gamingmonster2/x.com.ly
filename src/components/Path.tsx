@@ -13,6 +13,7 @@ import {
 import type { Profile } from '../types'
 import { BalloonX } from './BalloonX'
 import { JumpTest } from './JumpTest'
+import { Emoji } from './Emoji'
 import { GlowCard, ProgressBar, Reveal, SectionTitle } from './ui'
 import { cn, levelProgress } from '../lib/utils'
 import { speak } from '../lib/tts'
@@ -112,7 +113,7 @@ export function Path({
       {wod && (
         <Reveal delay={0.1}>
           <GlowCard className="mt-4 flex items-center gap-4 p-4">
-            <span className="text-5xl">{wod.icon}</span>
+            <Emoji char={wod.icon} size={56} />
             <div className="flex-1">
               <p className="text-[11px] font-bold uppercase tracking-wide text-[#1cb0f6]">
                 كلمة اليوم
@@ -140,7 +141,7 @@ export function Path({
             onClick={() => onStartLesson(next)}
             className="mt-4 flex w-full items-center justify-center gap-3 rounded-2xl bg-[#58cc02] px-6 py-4 text-lg font-black text-white shadow-[0_5px_0_#3f9e00] transition-all active:translate-y-[3px] active:shadow-none"
           >
-            <span className="text-2xl">{next.icon}</span>
+            <Emoji char={next.icon} size={30} />
             متابعة الدرس: {next.titleEn}
             <span className="text-sm font-bold opacity-80">(+{lessonXP(next)} XP)</span>
           </button>
@@ -170,10 +171,10 @@ export function Path({
                   className="flex w-full items-center gap-3 text-right"
                 >
                   <span
-                    className="flex h-11 w-11 items-center justify-center rounded-2xl text-2xl"
+                    className="flex h-12 w-12 items-center justify-center rounded-2xl"
                     style={{ background: `${unit.color}1a` }}
                   >
-                    {unit.icon}
+                    <Emoji char={unit.icon} size={30} />
                   </span>
                   <div className="flex-1">
                     <p className="font-extrabold text-gray-800">
@@ -210,8 +211,8 @@ export function Path({
                             transform:
                               row % 2 === 1
                                 ? col === 0
-                                  ? 'translateX(34px)'
-                                  : 'translateX(-34px)'
+                                  ? 'translateX(46px)'
+                                  : 'translateX(-46px)'
                                 : undefined,
                           }}
                         >
@@ -221,7 +222,7 @@ export function Path({
                               unlocked ? onStartLesson(lesson) : openJump(lesson)
                             }
                             className={cn(
-                              'relative flex h-[74px] w-[74px] flex-col items-center justify-center rounded-full border-b-4 transition-all',
+                              'relative flex h-[88px] w-[88px] flex-col items-center justify-center rounded-full border-b-4 transition-all',
                               done && 'border-[#3f9e00] bg-[#a8e063] text-white',
                               !done && unlocked && 'border-[#3f9e00] bg-white text-[#58cc02]',
                               !unlocked && 'cursor-pointer border-gray-200 bg-gray-100 text-gray-300',
@@ -230,8 +231,12 @@ export function Path({
                               boxShadow: unlocked ? '0 3px 0 rgba(0,0,0,0.08)' : undefined,
                             }}
                           >
-                            <span className="text-2xl leading-none">{lesson.icon}</span>
-                            <span className="mt-0.5 max-w-[64px] truncate text-[9px] font-extrabold">
+                            <Emoji
+                              char={lesson.icon}
+                              size={40}
+                              className={cn('transition-all', !unlocked && 'opacity-80 grayscale')}
+                            />
+                            <span className="mt-0.5 max-w-[72px] truncate text-[10px] font-extrabold">
                               {lesson.titleEn}
                             </span>
                             {(profile.lessonStars[lesson.id] ?? 0) > 0 && (
