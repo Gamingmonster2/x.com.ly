@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import type { Profile, Tab } from './types'
-import { loadProfile, createProfile, refreshStreak, completeLesson } from './lib/storage'
+import { loadProfile, createProfile, refreshStreak, completeLesson, jumpUnlock } from './lib/storage'
 import { loadVoices, setGlobalRate } from './lib/tts'
 import { newUnlocked, type Achievement } from './lib/achievements'
 import type { Lesson } from './data/curriculum'
@@ -66,12 +66,20 @@ export default function App() {
     setTab('home')
   }
 
-  function handleLessonComplete(xp: number, stars: number) {
+  function handleLessonComplete(xp: number, stars: number, coins: number) {
     if (!profile || !activeLesson) return
-    const p = completeLesson(profile, activeLesson.id, xp, stars)
+    const p = completeLesson(profile, activeLesson.id, xp, stars, coins)
     updateProfile(p)
     setActiveLesson(null)
     setTab('home')
+  }
+
+  function handleJump(lessonId: string, method: 'test' | 'coins'): boolean {
+    if (!profile) return false
+    const p = jumpUnlock(profile, lessonId, { method })
+    if (!p) return false
+    updateProfile(p)
+    return true
   }
 
   function handleReset() {
@@ -130,6 +138,7 @@ export default function App() {
           <LessonView
             lesson={activeLesson}
             profileName={profile.name}
+            heartsCount={7 + profile.heartBonus}
             onExit={() => setActiveLesson(null)}
             onComplete={handleLessonComplete}
           />
@@ -139,7 +148,12 @@ export default function App() {
           <Header profile={profile} mood="happy" />
           <main className="mx-auto max-w-3xl">
             {tab === 'home' && (
-              <Path profile={profile} onStartLesson={setActiveLesson} onUpdateProfile={updateProfile} />
+              <Path
+                profile={profile}
+                onStartLesson={setActiveLesson}
+                onUpdateProfile={updateProfile}
+                onJump={handleJump}
+              />
             )}
             {tab === 'letters' && <Letters />}
             {tab === 'sentences' && <Sentences />}

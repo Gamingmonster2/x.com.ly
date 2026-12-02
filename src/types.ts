@@ -7,12 +7,17 @@ export interface Profile {
   name: string
   level: number // 1-10 (مشتق من XP)
   xp: number // إجمالي نقاط الخبرة
+  coins: number // عملات المتجر
   streak: number // أيام متتالية
   lastVisit: string // YYYY-MM-DD
   completedLessons: string[] // معرفات الدروس المكتملة
   lessonStars: Record<string, number> // معرف الدرس → عدد النجوم (1-3)
   dailyLog: { date: string; count: number } // دروس اليوم (لإنجاز 5 دروس يومياً)
   conversationsWon: number // محادثات مكتملة بنجاح
+  jumpsPassed: number // اختبارات تخطي ناجحة
+  avatar: string // الصورة الرمزية الحالية (إيموجي)
+  avatars: string[] // الصور الرمزية المميزة المشتراة
+  heartBonus: number // قلوب إضافية دائمة (0-2)
   savedWords: string[] // كلمات محفوظة في القاموس
   speechRate: number // سرعة النطق 0.5-1.5
 }

@@ -1,6 +1,6 @@
 // ===== المسار التعليمي: وحدات موضوعية → دروس متدرجة (نمط دولينجو) =====
 import { useMemo, useState } from 'react'
-import { motion } from 'framer-motion'
+import { AnimatePresence, motion } from 'framer-motion'
 import {
   UNITS,
   PATH,
@@ -12,6 +12,7 @@ import {
 } from '../data/curriculum'
 import type { Profile } from '../types'
 import { BalloonX } from './BalloonX'
+import { JumpTest } from './JumpTest'
 import { GlowCard, ProgressBar, Reveal, SectionTitle } from './ui'
 import { cn, levelProgress } from '../lib/utils'
 import { speak } from '../lib/tts'
@@ -21,12 +22,17 @@ export function Path({
   profile,
   onStartLesson,
   onUpdateProfile,
+  onJump,
 }: {
   profile: Profile
   onStartLesson: (lesson: LessonType) => void
   onUpdateProfile: (p: Profile) => void
+  onJump: (lessonId: string, method: 'test' | 'coins') => boolean
 }) {
   const [collapsedUnits, setCollapsedUnits] = useState<Set<string>>(new Set())
+  const [jumpLesson, setJumpLesson] = useState<LessonType | null>(null)
+  const [jumpMode, setJumpMode] = useState<'choose' | 'test'>('choose')
+  const [buyMsg, setBuyMsg] = useState<string | null>(null)
   const next = useMemo(() => nextLesson(profile.completedLessons), [profile.completedLessons])
   const wod = useMemo(() => wordOfTheDay(profile.completedLessons), [profile.completedLessons])
 
@@ -40,6 +46,33 @@ export function Path({
       else n.add(id)
       return n
     })
+  }
+
+  function openJump(lesson: LessonType) {
+    setJumpLesson(lesson)
+    setJumpMode('choose')
+    setBuyMsg(null)
+  }
+
+  function closeJump() {
+    setJumpLesson(null)
+    setBuyMsg(null)
+  }
+
+  function handleJumpPass() {
+    if (!jumpLesson) return
+    onJump(jumpLesson.id, 'test')
+    closeJump()
+  }
+
+  function handleJumpBuy() {
+    if (!jumpLesson) return
+    const ok = onJump(jumpLesson.id, 'coins')
+    if (!ok) {
+      setBuyMsg('💰 عملاتك غير كافية — تحتاج 40 عملة، أكمل دروساً لتجمعها')
+    } else {
+      closeJump()
+    }
   }
 
   // أول وحدة تحتوي الدرس التالي تبقى مفتوحة تلقائياً
@@ -183,14 +216,15 @@ export function Path({
                           }}
                         >
                           <motion.button
-                            whileTap={unlocked ? { scale: 0.9 } : undefined}
-                            onClick={() => unlocked && onStartLesson(lesson)}
-                            disabled={!unlocked}
+                            whileTap={{ scale: 0.9 }}
+                            onClick={() =>
+                              unlocked ? onStartLesson(lesson) : openJump(lesson)
+                            }
                             className={cn(
                               'relative flex h-[74px] w-[74px] flex-col items-center justify-center rounded-full border-b-4 transition-all',
                               done && 'border-[#3f9e00] bg-[#a8e063] text-white',
                               !done && unlocked && 'border-[#3f9e00] bg-white text-[#58cc02]',
-                              !unlocked && 'cursor-not-allowed border-gray-200 bg-gray-100 text-gray-300',
+                              !unlocked && 'cursor-pointer border-gray-200 bg-gray-100 text-gray-300',
                             )}
                             style={{
                               boxShadow: unlocked ? '0 3px 0 rgba(0,0,0,0.08)' : undefined,
@@ -208,6 +242,11 @@ export function Path({
                             {done && (
                               <span className="absolute -left-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-white text-[11px] text-[#3f9e00] shadow">
                                 ✓
+                              </span>
+                            )}
+                            {!unlocked && (
+                              <span className="absolute -left-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-white text-[11px] shadow">
+                                🔒
                               </span>
                             )}
                           </motion.button>
@@ -232,6 +271,74 @@ export function Path({
           </p>
         </div>
       )}
+
+      {/* نافذة الدرس المقفل */}
+      <AnimatePresence>
+        {jumpLesson && (
+          <motion.div
+            className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={jumpMode === 'choose' ? closeJump : undefined}
+          >
+            <motion.div
+              initial={{ scale: 0.9, y: 20 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.9, y: 20 }}
+              onClick={(e) => e.stopPropagation()}
+              className="max-h-[85dvh] w-full max-w-sm overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl"
+            >
+              {jumpMode === 'choose' ? (
+                <div className="text-center">
+                  <span className="text-5xl">{jumpLesson.icon}</span>
+                  <h3 className="mt-2 text-xl font-black text-gray-800">🔒 درس مقفل</h3>
+                  <p className="mt-1 text-sm font-semibold text-gray-500">
+                    «{jumpLesson.titleEn}» — أكمل الدروس قبله بالترتيب، أو افتحه الآن بإحدى
+                    الطريقتين:
+                  </p>
+
+                  {buyMsg && (
+                    <p className="mt-3 rounded-2xl bg-red-50 px-3 py-2 text-sm font-bold text-red-500">
+                      {buyMsg}
+                    </p>
+                  )}
+
+                  <div className="mt-4 space-y-2.5">
+                    <button
+                      onClick={() => setJumpMode('test')}
+                      className="w-full rounded-2xl bg-[#58cc02] py-3 font-black text-white shadow-[0_4px_0_#3f9e00] active:translate-y-[3px] active:shadow-none"
+                    >
+                      🎯 اختبار التخطي (مجاني)
+                    </button>
+                    <p className="text-[11px] font-bold text-gray-400">
+                      ⚠️ 3 إجابات خاطئة = تخسر الاختبار ويبقى القفل مغلقاً
+                    </p>
+                    <button
+                      onClick={handleJumpBuy}
+                      className="w-full rounded-2xl bg-yellow-400 py-3 font-black text-white shadow-[0_4px_0_#c98a00] active:translate-y-[3px] active:shadow-none"
+                    >
+                      💰 فتح فوري بـ 40 عملة (لديك {profile.coins})
+                    </button>
+                    <button
+                      onClick={closeJump}
+                      className="w-full rounded-2xl bg-gray-100 py-2.5 font-black text-gray-500"
+                    >
+                      إغلاق
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <JumpTest
+                  lesson={jumpLesson}
+                  onPass={handleJumpPass}
+                  onExit={closeJump}
+                />
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }

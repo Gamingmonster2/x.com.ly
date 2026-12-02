@@ -19,6 +19,9 @@ export function Header({ profile, mood = 'idle' }: { profile: Profile; mood?: 'i
         </div>
 
         <div className="flex items-center gap-2 text-sm font-bold">
+          <span className="flex items-center gap-1 rounded-full bg-amber-50 px-3 py-1 text-amber-600">
+            💰 {profile.coins}
+          </span>
           <span className="flex items-center gap-1 rounded-full bg-orange-50 px-3 py-1 text-orange-600">
             🔥 {profile.streak}
           </span>

@@ -24,6 +24,9 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'words-10', icon: '⭐', title: 'جامع الكلمات', desc: 'احفظ 10 كلمات في قاموسك', check: (p) => p.savedWords.length >= 10 },
   { id: 'first-chat', icon: '🗣️', title: 'متحدث', desc: 'أكمل أول محادثة بنجاح', check: (p) => p.conversationsWon >= 1 },
   { id: 'chats-4', icon: '🎤', title: 'محاور', desc: 'أكمل كل سيناريوهات المحادثة', check: (p) => p.conversationsWon >= 4 },
+  { id: 'first-jump', icon: '🚀', title: 'متخطٍّ', desc: 'اجتز اختبار تخطي بنجاح', check: (p) => p.jumpsPassed >= 1 },
+  { id: 'collector', icon: '🖼️', title: 'جامع الصور', desc: 'اشترِ صورتين رمزيتين مميزتين', check: (p) => p.avatars.length >= 2 },
+  { id: 'heart-up', icon: '❤️‍🔥', title: 'قلب قوي', desc: 'اشترِ قلباً إضافياً دائماً', check: (p) => p.heartBonus >= 1 },
 ]
 
 export function unlockedList(p: Profile): Achievement[] {

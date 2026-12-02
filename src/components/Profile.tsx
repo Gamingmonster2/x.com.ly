@@ -3,11 +3,25 @@ import { useState } from 'react'
 import type { Profile } from '../types'
 import { PATH } from '../data/curriculum'
 import { ACHIEVEMENTS, unlockedList } from '../lib/achievements'
-import { BalloonX } from './BalloonX'
 import { GlowCard, ProgressBar, Reveal, SectionTitle } from './ui'
 import { cn, leagueOf, levelProgress } from '../lib/utils'
-import { clearProfile, saveProfile } from '../lib/storage'
+import { clearProfile, saveProfile, buyHeart, buyAvatar, setAvatar } from '../lib/storage'
 import { playSfx } from '../lib/sounds'
+
+// الصور الرمزية المميزة في المتجر
+const SHOP_AVATARS = [
+  { id: 'gold', icon: '🥇', name: 'الذهبي', price: 100 },
+  { id: 'fire', icon: '🔥', name: 'الناري', price: 150 },
+  { id: 'diamond', icon: '💎', name: 'الماسي', price: 200 },
+  { id: 'rocket', icon: '🚀', name: 'الصاروخ', price: 250 },
+  { id: 'crown', icon: '👑', name: 'الملكي', price: 300 },
+]
+
+// الصور الرمزية المجانية
+const FREE_AVATARS = ['🎈', '🌱', '⭐', '🙂', '🏆']
+
+const HEART_PRICE = 150
+const HEART_MAX = 2
 
 export function ProfilePage({
   profile,
@@ -20,6 +34,7 @@ export function ProfilePage({
 }) {
   const [editing, setEditing] = useState(false)
   const [nameDraft, setNameDraft] = useState(profile.name)
+  const [shopMsg, setShopMsg] = useState<string | null>(null)
   const league = leagueOf(profile.level)
   const learnedCount = profile.completedLessons.length
   const wordCount = new Set(
@@ -36,6 +51,37 @@ export function ProfilePage({
     }
   }
 
+  function handleBuyHeart() {
+    const p = buyHeart(profile)
+    if (!p) {
+      setShopMsg(
+        profile.heartBonus >= HEART_MAX
+          ? 'وصلت للحد الأقصى من القلوب الإضافية'
+          : `عملاتك غير كافية — تحتاج ${HEART_PRICE} عملة`,
+      )
+    } else {
+      setShopMsg(null)
+      onUpdateProfile(p)
+      playSfx('complete')
+    }
+  }
+
+  function handleBuyAvatar(id: string, price: number) {
+    const p = buyAvatar(profile, id, price)
+    if (!p) {
+      setShopMsg(`عملاتك غير كافية — تحتاج ${price} عملة`)
+    } else {
+      setShopMsg(null)
+      onUpdateProfile(p)
+      playSfx('complete')
+    }
+  }
+
+  function handleSetAvatar(icon: string) {
+    onUpdateProfile(setAvatar(profile, icon))
+    playSfx('star')
+  }
+
   return (
     <div className="px-4 pb-6">
       <div className="mt-4">
@@ -45,7 +91,9 @@ export function ProfilePage({
       {/* بطاقة الهوية */}
       <Reveal>
         <GlowCard className="flex items-center gap-4 p-5">
-          <BalloonX mood="excited" size={72} float={false} />
+          <div className="flex h-[76px] w-[76px] shrink-0 items-center justify-center rounded-full border-4 border-white bg-gradient-to-br from-[#e8f5dc] to-[#c9e9a8] text-4xl shadow-lg">
+            {profile.avatar}
+          </div>
           <div className="flex-1">
             {editing ? (
               <div className="flex gap-2">
@@ -96,6 +144,7 @@ export function ProfilePage({
         <Stat icon="🔤" label="كلمات تعلمتها" value={wordCount} color="#1cb0f6" />
         <Stat icon="⭐" label="النجوم" value={totalStars} color="#f5a623" />
         <Stat icon="🗣️" label="محادثات ناجحة" value={profile.conversationsWon} color="#ce82ff" />
+        <Stat icon="💰" label="العملات" value={profile.coins} color="#f59e0b" />
       </div>
 
       {/* الإنجازات */}
@@ -150,6 +199,101 @@ export function ProfilePage({
               ))}
             </div>
           )}
+        </GlowCard>
+      </Reveal>
+
+      {/* المتجر */}
+      <Reveal delay={0.12}>
+        <GlowCard className="mt-4 p-4">
+          <div className="flex items-center justify-between">
+            <p className="font-extrabold text-gray-800">🛒 المتجر</p>
+            <span className="rounded-full bg-amber-50 px-3 py-1 text-sm font-black text-amber-600">
+              💰 {profile.coins}
+            </span>
+          </div>
+
+          {shopMsg && (
+            <p className="mt-2 rounded-2xl bg-red-50 px-3 py-2 text-sm font-bold text-red-500">
+              {shopMsg}
+            </p>
+          )}
+
+          {/* القلب الإضافي */}
+          <div className="mt-3 flex items-center gap-3 rounded-2xl border-2 border-black/5 p-3">
+            <span className="text-3xl">❤️</span>
+            <div className="flex-1">
+              <p className="text-sm font-black text-gray-700">قلب إضافي دائم</p>
+              <p className="text-[11px] font-semibold text-gray-400">
+                تبدأ كل درس بقلب إضافي — لديك {profile.heartBonus} من {HEART_MAX}
+              </p>
+            </div>
+            <button
+              onClick={handleBuyHeart}
+              disabled={profile.heartBonus >= HEART_MAX}
+              className={cn(
+                'rounded-xl px-4 py-2 text-sm font-black text-white shadow-[0_3px_0_#c98a00] active:translate-y-[2px] active:shadow-none',
+                profile.heartBonus >= HEART_MAX ? 'bg-gray-300 shadow-none' : 'bg-yellow-400',
+              )}
+            >
+              {profile.heartBonus >= HEART_MAX ? 'الأقصى' : `${HEART_PRICE} 💰`}
+            </button>
+          </div>
+
+          {/* الصور الرمزية المميزة */}
+          <p className="mt-4 text-sm font-black text-gray-700">🖼️ الصور الرمزية المميزة</p>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            {SHOP_AVATARS.map((a) => {
+              const owned = profile.avatars.includes(a.id)
+              return (
+                <div
+                  key={a.id}
+                  className={cn(
+                    'flex items-center gap-2 rounded-2xl border-2 p-2.5',
+                    owned ? 'border-yellow-200 bg-yellow-50/60' : 'border-black/5',
+                  )}
+                >
+                  <span className="text-3xl">{a.icon}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-black text-gray-700">{a.name}</p>
+                    {owned ? (
+                      <button
+                        onClick={() => handleSetAvatar(a.icon)}
+                        className="text-[10px] font-black text-[#1cb0f6]"
+                      >
+                        تفعيل
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => handleBuyAvatar(a.id, a.price)}
+                        className="text-[10px] font-black text-amber-600"
+                      >
+                        {a.price} 💰
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+
+          {/* اختيار الصورة الرمزية */}
+          <p className="mt-4 text-sm font-black text-gray-700">🎈 صورتك الحالية</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {[...FREE_AVATARS, ...profile.avatars.map((id) => SHOP_AVATARS.find((a) => a.id === id)?.icon ?? '🎈')].map(
+              (icon) => (
+                <button
+                  key={icon}
+                  onClick={() => handleSetAvatar(icon)}
+                  className={cn(
+                    'flex h-11 w-11 items-center justify-center rounded-full border-2 text-2xl transition-transform active:scale-90',
+                    profile.avatar === icon ? 'border-[#58cc02] bg-[#58cc02]/10' : 'border-gray-200 bg-white',
+                  )}
+                >
+                  {icon}
+                </button>
+              ),
+            )}
+          </div>
         </GlowCard>
       </Reveal>
 

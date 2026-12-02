@@ -1,5 +1,6 @@
 // ===== التخزين المحلي (localStorage) =====
 import type { Profile } from '../types'
+import { PATH } from '../data/curriculum'
 import { levelFromXP, todayStr, yesterdayStr } from './utils'
 
 const KEY = 'x_profile_v2'
@@ -34,12 +35,17 @@ export function createProfile(name: string, startLevel: number): Profile {
     name: name.trim(),
     level: startLevel,
     xp: (startLevel - 1) * 400,
+    coins: 50, // هدية ترحيبية
     streak: 1,
     lastVisit: todayStr(),
     completedLessons: [],
     lessonStars: {},
     dailyLog: { date: todayStr(), count: 0 },
     conversationsWon: 0,
+    jumpsPassed: 0,
+    avatar: '🎈',
+    avatars: [],
+    heartBonus: 0,
     savedWords: [],
     speechRate: 1,
   }
@@ -61,15 +67,17 @@ export function refreshStreak(p: Profile): Profile {
   return p
 }
 
-// إضافة خبرة وإكمال درس + نجوم + عداد دروس اليوم
+// إضافة خبرة وإكمال درس + نجوم + عملات + عداد دروس اليوم
 export function completeLesson(
   p: Profile,
   lessonId: string,
   xpGain: number,
   stars: number,
+  coinsGain: number,
 ): Profile {
   p.xp += xpGain
   p.level = levelFromXP(p.xp)
+  p.coins += coinsGain
   if (!p.completedLessons.includes(lessonId)) {
     p.completedLessons.push(lessonId)
   }
@@ -90,6 +98,64 @@ export function completeLesson(
 // إتمام محادثة بنجاح
 export function addConversationWin(p: Profile): Profile {
   p.conversationsWon += 1
+  p.coins += 2
+  saveProfile(p)
+  return p
+}
+
+// ===== مكافآت الدروس (نفس الصيغة في التخزين وفي شاشة النتائج) =====
+export function lessonRewards(stars: number): { coins: number } {
+  return { coins: stars > 0 ? 5 + (stars === 3 ? 5 : 0) : 0 }
+}
+
+// ===== تخطي قفل: فتح كل الدروس حتى الدرس المستهدف =====
+// method: 'test' → مكافأة XP وعملات | 'coins' → خصم عملات
+// يعيد null إذا كانت العملات غير كافية
+export function jumpUnlock(
+  p: Profile,
+  lessonId: string,
+  opts: { method: 'test' | 'coins' } = { method: 'test' },
+): Profile | null {
+  const idx = PATH.findIndex((l) => l.id === lessonId)
+  if (idx === -1) return p
+  if (opts.method === 'coins') {
+    if (p.coins < 40) return null
+    p.coins -= 40
+  } else {
+    p.xp += 15
+    p.level = levelFromXP(p.xp)
+    p.coins += 10
+    p.jumpsPassed += 1
+  }
+  for (let i = 0; i <= idx; i++) {
+    const id = PATH[i].id
+    if (!p.completedLessons.includes(id)) {
+      p.completedLessons.push(id)
+    }
+  }
+  saveProfile(p)
+  return p
+}
+
+// ===== المتجر =====
+export function buyHeart(p: Profile): Profile | null {
+  if (p.heartBonus >= 2 || p.coins < 150) return null
+  p.coins -= 150
+  p.heartBonus += 1
+  saveProfile(p)
+  return p
+}
+
+export function buyAvatar(p: Profile, id: string, price: number): Profile | null {
+  if (p.avatars.includes(id) || p.coins < price) return null
+  p.coins -= price
+  p.avatars.push(id)
+  saveProfile(p)
+  return p
+}
+
+export function setAvatar(p: Profile, icon: string): Profile {
+  p.avatar = icon
   saveProfile(p)
   return p
 }

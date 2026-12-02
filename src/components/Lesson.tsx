@@ -10,6 +10,7 @@ import { BigButton, ProgressBar, burstConfetti } from './ui'
 import { cn, pickN, shuffle } from '../lib/utils'
 import { speak } from '../lib/tts'
 import { playSfx } from '../lib/sounds'
+import { lessonRewards } from '../lib/storage'
 
 interface Q {
   word: (typeof WORD_BANK)[number]
@@ -20,13 +21,15 @@ interface Q {
 export function LessonView({
   lesson,
   profileName,
+  heartsCount = 7,
   onExit,
   onComplete,
 }: {
   lesson: Lesson
   profileName: string
+  heartsCount?: number // 7 قلوب + القلوب الإضافية المشتراة
   onExit: () => void
-  onComplete: (xp: number, stars: number) => void
+  onComplete: (xp: number, stars: number, coins: number) => void
 }) {
   const questions = useMemo<Q[]>(
     () =>
@@ -41,7 +44,7 @@ export function LessonView({
   )
 
   const [idx, setIdx] = useState(0)
-  const [hearts, setHearts] = useState(3)
+  const [hearts, setHearts] = useState(heartsCount)
   const [correctCount, setCorrectCount] = useState(0)
   const [picked, setPicked] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<{ mood: Mood; key: number } | null>(null)
@@ -113,7 +116,7 @@ export function LessonView({
           <BigButton
             onClick={() => {
               setIdx(0)
-              setHearts(3)
+              setHearts(heartsCount)
               setCorrectCount(0)
               setPicked(null)
               setPhase('quiz')
@@ -174,12 +177,14 @@ export function LessonView({
           <Stat label="الإجابات الصحيحة" value={`${correctCount}/${questions.length}`} color="#58cc02" />
           <Stat label="الدقة" value={`${accuracy}%`} color="#1cb0f6" />
           <Stat label="نقاط الخبرة" value={`+${xp} XP`} color="#ffc800" />
-          <Stat label="كلمات الدرس" value={`${lesson.words.length}`} color="#ce82ff" />
+          <Stat label="عملات" value={`+${lessonRewards(stars).coins} 💰`} color="#f5a623" />
         </div>
 
         <div className="mt-6 w-full max-w-xs">
           <BigButton
-            onClick={() => onComplete(passed ? xp : Math.floor(xp / 3), passed ? stars : 0)}
+            onClick={() =>
+              onComplete(passed ? xp : Math.floor(xp / 3), passed ? stars : 0, lessonRewards(stars).coins)
+            }
           >
             {passed ? 'متابعة 🚀' : 'إعادة الدرس 🔄'}
           </BigButton>
@@ -199,17 +204,13 @@ export function LessonView({
         >
           ✕ خروج
         </button>
-        <div className="flex items-center gap-2 text-center">
+        <div className="flex items-center justify-center gap-2 text-center">
           <span className="text-2xl">{lesson.icon}</span>
           <span className="text-sm font-extrabold text-gray-600">{lesson.titleEn}</span>
         </div>
-        <div className="flex gap-0.5">
-          {[0, 1, 2].map((i) => (
-            <span key={i} className={cn('text-lg', i < hearts ? 'text-red-400' : 'text-gray-200')}>
-              ❤️
-            </span>
-          ))}
-        </div>
+        <span className="flex items-center gap-1 rounded-full bg-red-50 px-3 py-1 text-sm font-black text-red-500">
+          ❤️ {hearts}
+        </span>
       </div>
 
       <ProgressBar value={(idx + (answered ? 1 : 0)) / questions.length} className="mb-6" />
