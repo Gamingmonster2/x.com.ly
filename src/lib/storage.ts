@@ -48,6 +48,7 @@ export function createProfile(name: string, startLevel: number): Profile {
     heartBonus: 0,
     savedWords: [],
     speechRate: 1,
+    voiceName: null,
   }
   saveProfile(p)
   return p

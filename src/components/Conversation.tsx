@@ -1,10 +1,11 @@
 // ===== المحادثة: سيناريوهات واقعية تفاعلية =====
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { SCENARIOS, type Scenario } from '../data/conversations'
 import type { Profile } from '../types'
 import { BalloonX } from './BalloonX'
 import { Emoji } from './Emoji'
+import { SpeakButtons } from './SpeakButtons'
 import { GlowCard, ProgressBar, Reveal, SectionTitle, burstConfetti } from './ui'
 import { cn } from '../lib/utils'
 import { speak } from '../lib/tts'
@@ -91,6 +92,12 @@ function ChatRunner({
   const [wrongFlash, setWrongFlash] = useState(false)
 
   const step = steps[idx]
+
+  // 🎧 نطق تلقائي لأول جملة من الحوار
+  useEffect(() => {
+    const t = setTimeout(() => speak(steps[0].bot), 600)
+    return () => clearTimeout(t)
+  }, [steps])
 
   function choose(text: string, correct: boolean) {
     if (picked !== null || done) return
@@ -188,12 +195,7 @@ function ChatRunner({
               {m.text}
               {m.ar && <p className="mt-1 text-xs font-semibold opacity-60">{m.ar}</p>}
               {m.from === 'bot' && (
-                <button
-                  onClick={() => speak(m.text)}
-                  className="mr-2 inline-flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-xs text-blue-500"
-                >
-                  🔊
-                </button>
+                <SpeakButtons text={m.text} size="sm" className="mt-1.5 justify-start" />
               )}
             </div>
           </motion.div>

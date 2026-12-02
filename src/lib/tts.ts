@@ -5,10 +5,49 @@
 
 let cachedVoices: SpeechSynthesisVoice[] = []
 let globalRate = 1
+let globalVoiceName: string | null = null
 
 // سرعة نطق عامة (تُضبط من الملف الشخصي)
 export function setGlobalRate(r: number) {
   globalRate = Math.min(1.5, Math.max(0.5, r))
+}
+
+// ===== تصنيف الأصوات المتاحة (رجل/امرأة/طفل) =====
+export type VoiceCategory = 'male' | 'female' | 'child' | 'other'
+
+export interface VoiceOption {
+  name: string
+  lang: string
+  category: VoiceCategory
+}
+
+const CHILD_RE = /kid|child|young|junior|little|small/i
+const FEMALE_RE = /female|woman|girl|samantha|victoria|karen|moira|tessa|fiona|zira|jenny|aria|libby|sonia|susan|catherine|allison|ava|siri|nicky|martha|hazel|heera|michelle|linda|julie|joanna|kendra|kimberly|salli|ivy|penelope|emma|amy|nicole|serena|ruth|paula|google uk english female|google us english/i
+const MALE_RE = /male|man\b|guy|daniel|david|mark|alex|fred|tom\b|james|rishi|ryan|aaron|george|oliver|eric|prabhat|matthew|joey|justin|bruce|brian|russell|eddy|reggie|ruben|steve|peter|henry|roy|google uk english male/i
+
+export function classifyVoice(name: string): VoiceCategory {
+  if (CHILD_RE.test(name)) return 'child'
+  if (FEMALE_RE.test(name)) return 'female'
+  if (MALE_RE.test(name)) return 'male'
+  return 'other'
+}
+
+// قائمة الأصوات الإنجليزية المتاحة (مصنفة)
+export function getEnglishVoiceOptions(): VoiceOption[] {
+  const order: Record<VoiceCategory, number> = { child: 0, female: 1, male: 2, other: 3 }
+  return cachedVoices
+    .filter((v) => v.lang.toLowerCase().startsWith('en'))
+    .map((v) => ({ name: v.name, lang: v.lang, category: classifyVoice(v.name) }))
+    .sort((a, b) => order[a.category] - order[b.category] || a.name.localeCompare(b.name))
+}
+
+// اختيار صوت محدد (null = تلقائي)
+export function setGlobalVoice(name: string | null) {
+  globalVoiceName = name
+}
+
+export function getGlobalVoiceName() {
+  return globalVoiceName
 }
 
 export function loadVoices() {
@@ -63,7 +102,9 @@ function speakWithSynthesis(text: string, rate: number, onEnd?: () => void): boo
     const u = new SpeechSynthesisUtterance(text)
     u.lang = 'en-US'
     u.rate = rate
-    const voice = pickEnglishVoice()
+    const voice = globalVoiceName
+      ? cachedVoices.find((v) => v.name === globalVoiceName) ?? pickEnglishVoice()
+      : pickEnglishVoice()
     if (voice) u.voice = voice
     u.onend = () => onEnd?.()
     u.onerror = () => onEnd?.()

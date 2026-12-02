@@ -1,9 +1,10 @@
 // ===== قسم الحروف: تعلم الأبجدية مع النطق =====
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { LETTERS, type Letter } from '../data/letters'
 import { BalloonX } from './BalloonX'
 import { Emoji } from './Emoji'
+import { SpeakButtons } from './SpeakButtons'
 import { GlowCard, Reveal, SectionTitle } from './ui'
 import { cn } from '../lib/utils'
 import { speak } from '../lib/tts'
@@ -11,6 +12,11 @@ import { speak } from '../lib/tts'
 export function Letters() {
   const [selected, setSelected] = useState<Letter | null>(null)
   const [filter, setFilter] = useState<'all' | 'vowels' | 'consonants'>('all')
+
+  // 🎧 نطق تلقائي عند فتح نافذة الحرف
+  useEffect(() => {
+    if (selected) speak(selected.letter)
+  }, [selected])
 
   const filtered = LETTERS.filter((l) =>
     filter === 'all' ? true : filter === 'vowels' ? l.vowel : !l.vowel,
@@ -127,6 +133,12 @@ export function Letters() {
                 >
                   🔊 الكلمة
                 </button>
+              </div>
+              <div className="mt-3 flex items-center justify-center gap-3">
+                <SpeakButtons text={selected.letter} size="sm" />
+                <span className="text-xs font-bold text-gray-400">
+                  استمع للحرف 🐢 ببطء إن كان سريعاً
+                </span>
               </div>
               <button
                 onClick={() => setSelected(null)}

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import type { Profile, Tab } from './types'
 import { loadProfile, createProfile, refreshStreak, completeLesson, jumpUnlock } from './lib/storage'
-import { loadVoices, setGlobalRate } from './lib/tts'
+import { loadVoices, setGlobalRate, setGlobalVoice } from './lib/tts'
 import { playSfx } from './lib/sounds'
 import { newUnlocked, type Achievement } from './lib/achievements'
 import { UNITS, type Lesson } from './data/curriculum'
@@ -41,8 +41,11 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    if (profile) setGlobalRate(profile.speechRate)
-  }, [profile?.speechRate, profile])
+    if (profile) {
+      setGlobalRate(profile.speechRate)
+      setGlobalVoice(profile.voiceName ?? null)
+    }
+  }, [profile])
 
   function showAchievements(fresh: Achievement[]) {
     if (!fresh.length) return

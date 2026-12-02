@@ -5,9 +5,9 @@ import { WORD_BANK } from '../data/words'
 import { UNITS } from '../data/curriculum'
 import type { Profile } from '../types'
 import { Emoji } from './Emoji'
+import { SpeakButtons } from './SpeakButtons'
 import { GlowCard, SectionTitle } from './ui'
 import { cn } from '../lib/utils'
-import { speak } from '../lib/tts'
 import { toggleSavedWord } from '../lib/storage'
 
 interface Def {
@@ -133,12 +133,7 @@ export function Dictionary({
                   </div>
                   <p className="truncate text-sm font-semibold text-gray-500">{w.ar}</p>
                 </div>
-                <button
-                  onClick={() => speak(w.en)}
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-500 active:scale-90"
-                >
-                  🔊
-                </button>
+                <SpeakButtons text={w.en} size="sm" />
                 <button
                   onClick={() => onUpdateProfile(toggleSavedWord(profile, w.en))}
                   className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl active:scale-90', saved ? 'bg-yellow-100' : 'bg-gray-100')}

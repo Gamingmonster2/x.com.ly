@@ -7,6 +7,7 @@ import { GlowCard, ProgressBar, Reveal, SectionTitle } from './ui'
 import { cn, leagueOf, levelProgress } from '../lib/utils'
 import { clearProfile, saveProfile, buyHeart, buyAvatar, setAvatar } from '../lib/storage'
 import { playSfx } from '../lib/sounds'
+import { getEnglishVoiceOptions, loadVoices, speak, type VoiceCategory } from '../lib/tts'
 
 // الصور الرمزية المميزة في المتجر
 const SHOP_AVATARS = [
@@ -35,6 +36,7 @@ export function ProfilePage({
   const [editing, setEditing] = useState(false)
   const [nameDraft, setNameDraft] = useState(profile.name)
   const [shopMsg, setShopMsg] = useState<string | null>(null)
+  const [voicesTick, setVoicesTick] = useState(0) // لإعادة تحميل قائمة الأصوات
   const league = leagueOf(profile.level)
   const learnedCount = profile.completedLessons.length
   const wordCount = new Set(
@@ -80,6 +82,26 @@ export function ProfilePage({
   function handleSetAvatar(icon: string) {
     onUpdateProfile(setAvatar(profile, icon))
     playSfx('star')
+  }
+
+  const voiceOptions = getEnglishVoiceOptions()
+
+  const VOICE_GROUPS: { category: VoiceCategory; label: string; icon: string }[] = [
+    { category: 'child', label: 'أصوات أطفال', icon: '🧒' },
+    { category: 'female', label: 'أصوات نساء', icon: '👩' },
+    { category: 'male', label: 'أصوات رجال', icon: '👨' },
+    { category: 'other', label: 'أصوات أخرى', icon: '🎙️' },
+  ]
+
+  function pickVoice(name: string | null) {
+    onUpdateProfile({ ...profile, voiceName: name })
+    speak('Hello, nice to meet you')
+    playSfx('star')
+  }
+
+  function refreshVoices() {
+    loadVoices()
+    setTimeout(() => setVoicesTick((t) => t + 1), 400)
   }
 
   return (
@@ -301,6 +323,65 @@ export function ProfilePage({
       <Reveal delay={0.15}>
         <GlowCard className="mt-4 p-4">
           <p className="font-extrabold text-gray-800">⚙️ الإعدادات</p>
+
+          {/* اختيار صوت النطق */}
+          <div className="mt-4">
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-bold text-gray-600">🎙️ صوت النطق (رجل / امرأة / طفل)</span>
+              <button
+                onClick={refreshVoices}
+                className="rounded-lg bg-gray-100 px-2.5 py-1 text-[11px] font-black text-gray-500 hover:bg-gray-200"
+              >
+                🔄 تحديث
+              </button>
+            </div>
+
+            <button
+              onClick={() => pickVoice(null)}
+              className={cn(
+                'mt-2 w-full rounded-xl border-2 px-3 py-2 text-right text-sm font-bold transition-colors',
+                profile.voiceName === null
+                  ? 'border-[#58cc02] bg-[#58cc02]/10 text-[#3f9e00]'
+                  : 'border-gray-200 text-gray-600 hover:border-gray-300',
+              )}
+            >
+              ✨ تلقائي (أفضل صوت متاح)
+            </button>
+
+            {VOICE_GROUPS.map((g) => {
+              const list = voiceOptions.filter((v) => v.category === g.category)
+              if (!list.length) return null
+              return (
+                <div key={g.category} className="mt-2">
+                  <p className="text-[11px] font-black text-gray-400">
+                    {g.icon} {g.label}
+                  </p>
+                  <div className="mt-1 flex flex-wrap gap-1.5">
+                    {list.map((v) => (
+                      <button
+                        key={v.name}
+                        onClick={() => pickVoice(v.name)}
+                        className={cn(
+                          'rounded-full border-2 px-3 py-1 text-[11px] font-bold transition-colors',
+                          profile.voiceName === v.name
+                            ? 'border-[#1cb0f6] bg-blue-50 text-blue-600'
+                            : 'border-gray-200 text-gray-500 hover:border-gray-300',
+                        )}
+                        title={`${v.name} — ${v.lang}`}
+                      >
+                        {v.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )
+            })}
+            <p className="mt-1.5 text-[10px] font-semibold text-gray-400">
+              الأصوات المتاحة حسب متصفحك ونظامك — بعض الأنظمة لا توفر أصوات أطفال
+            </p>
+          </div>
+
+          {/* سرعة النطق */}
           <div className="mt-3 flex items-center justify-between">
             <span className="text-sm font-bold text-gray-600">سرعة النطق</span>
             <div className="flex items-center gap-2">

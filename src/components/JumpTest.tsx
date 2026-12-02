@@ -1,9 +1,10 @@
 // ===== اختبار التخطي: 3 أخطاء = خسارة وبقاء القفل (مثل دولينجو) =====
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import type { Lesson } from '../data/curriculum'
 import { WORD_BANK } from '../data/words'
 import { BalloonX } from './BalloonX'
+import { SpeakButtons } from './SpeakButtons'
 import { ProgressBar } from './ui'
 import { cn, pickN, shuffle } from '../lib/utils'
 import { speak } from '../lib/tts'
@@ -56,13 +57,20 @@ export function JumpTest({
   const q = questions[idx]
   const answered = picked !== null
 
+  // 🎧 تشغيل تلقائي لكل كلمة جديدة
+  useEffect(() => {
+    if (phase !== 'quiz') return
+    const t = setTimeout(() => speak(q.word.en), 350)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idx, phase])
+
   function pick(opt: string) {
     if (answered || phase !== 'quiz') return
     setPicked(opt)
     const correct = opt === q.correct
     if (correct) {
       playSfx('correct')
-      speak(q.word.en)
     } else {
       const newLives = lives - 1
       setLives(newLives)
@@ -157,12 +165,7 @@ export function JumpTest({
         <div className="mt-3 flex items-center justify-center gap-3">
           <span className="text-4xl">{q.word.icon}</span>
           <h3 className="text-3xl font-black tracking-tight text-gray-800">{q.word.en}</h3>
-          <button
-            onClick={() => speak(q.word.en)}
-            className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-50 text-lg text-blue-500 active:scale-90"
-          >
-            🔊
-          </button>
+          <SpeakButtons text={q.word.en} />
         </div>
 
         <div className="mt-5 grid grid-cols-1 gap-2.5">

@@ -4,6 +4,7 @@ import { motion } from 'framer-motion'
 import { SENTENCE_CATEGORIES } from '../data/sentences'
 import { BalloonX } from './BalloonX'
 import { Emoji } from './Emoji'
+import { SpeakButtons } from './SpeakButtons'
 import { GlowCard, ProgressBar, Reveal, SectionTitle } from './ui'
 import { cn, pickN, shuffle } from '../lib/utils'
 import { speak } from '../lib/tts'
@@ -77,13 +78,7 @@ export function Sentences() {
                   </p>
                   <p className="text-sm font-semibold text-gray-500">{s.ar}</p>
                 </div>
-                <button
-                  onClick={() => speak(s.en)}
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-lg text-blue-500 transition-transform active:scale-90"
-                  aria-label="استمع"
-                >
-                  🔊
-                </button>
+                <SpeakButtons text={s.en} size="sm" />
               </GlowCard>
             </Reveal>
           ))}

@@ -20,4 +20,5 @@ export interface Profile {
   heartBonus: number // قلوب إضافية دائمة (0-2)
   savedWords: string[] // كلمات محفوظة في القاموس
   speechRate: number // سرعة النطق 0.5-1.5
+  voiceName: string | null // الصوت المفضل (null = تلقائي)
 }

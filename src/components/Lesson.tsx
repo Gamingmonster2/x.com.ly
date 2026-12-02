@@ -1,5 +1,5 @@
 // ===== الدرس التفاعلي: أصوات + نجوم + احتفال عند الإتمام =====
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import type { Lesson } from '../data/curriculum'
 import { lessonXP } from '../data/curriculum'
@@ -7,6 +7,7 @@ import { WORD_BANK } from '../data/words'
 import type { Mood } from '../types'
 import { BalloonX } from './BalloonX'
 import { Emoji } from './Emoji'
+import { SpeakButtons } from './SpeakButtons'
 import { BigButton, ProgressBar, burstConfetti } from './ui'
 import { cn, pickN, shuffle } from '../lib/utils'
 import { speak } from '../lib/tts'
@@ -55,6 +56,14 @@ export function LessonView({
   const q = questions[idx]
   const answered = picked !== null
 
+  // 🎧 تشغيل تلقائي عند الانتقال لكل كلمة جديدة
+  useEffect(() => {
+    if (phase !== 'quiz') return
+    const t = setTimeout(() => speak(q.word.en), 350)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idx, phase])
+
   function showFeedback(mood: Mood) {
     setFeedback({ mood, key: Date.now() })
     setTimeout(() => setFeedback(null), 800)
@@ -68,7 +77,6 @@ export function LessonView({
       setCorrectCount((c) => c + 1)
       playSfx('correct') // نغمة نجاح خفيفة (بدون انفجار)
       setStarKey(Date.now()) // نجوم تظهر بشكل طبيعي
-      speak(q.word.en)
       showFeedback('happy')
     } else {
       const newHearts = hearts - 1
@@ -269,13 +277,7 @@ export function LessonView({
         <div className="mt-3 flex items-center justify-center gap-3">
           <Emoji char={q.word.icon} size={64} />
           <h3 className="text-3xl font-black tracking-tight text-gray-800">{q.word.en}</h3>
-          <button
-            onClick={() => speak(q.word.en)}
-            className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-xl text-blue-500 transition-transform active:scale-90"
-            aria-label="استمع للكلمة"
-          >
-            🔊
-          </button>
+          <SpeakButtons text={q.word.en} />
         </div>
 
         <div className="mt-6 grid grid-cols-1 gap-2.5">
