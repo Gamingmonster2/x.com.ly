@@ -164,13 +164,15 @@ export function googleTtsUrl(text: string, lang = 'en'): string {
 }
 
 // ===== الأصوات البشرية (بدون مفتاح) =====
+// StreamElements — مباشر من متصفح المستخدم (طلبات موزعة على عناوين IP مختلفة)
 const SE_VOICES: Record<'male' | 'female', string[]> = {
   male: ['Brian', 'Matthew', 'Russell', 'Joey'],
   female: ['Amy', 'Emma', 'Joanna', 'Nicole', 'Ivy', 'Kendra', 'Kimberly', 'Salli'],
 }
 
+// TikTok — عبر بروكسي Cloudflare (تخزين مؤقت 24 ساعة — المصدر الأساسي)
 const TT_VOICES: Record<'male' | 'female', string[]> = {
-  male: ['en_us_006', 'en_us_002', 'en_uk_001'],
+  male: ['en_us_006', 'en_us_002', 'en_us_003', 'en_uk_001'],
   female: ['en_us_001', 'en_us_007', 'en_uk_003'],
 }
 
@@ -181,45 +183,45 @@ function hashStr(s: string): number {
   return h
 }
 
-// المصدر 1: StreamElements — رابط صوت بشري مباشر
-function streamElementsUrl(text: string, gender: 'male' | 'female'): string {
-  const list = SE_VOICES[gender]
-  const voice = list[hashStr(text) % list.length]
-  return `https://api.streamelements.com/kappa/v2/speech?voice=${voice}&text=${encodeURIComponent(text)}`
-}
+// ===== روابط الصوت: بروكسي Cloudflare + مصادر مباشرة موزعة =====
 
-// المصدر 2: TikTok TTS — نطق بشري طبيعي جداً (مع تخزين مؤقت)
-const tiktokCache = new Map<string, string>()
-
-async function tiktokAudioUrl(text: string, gender: 'male' | 'female'): Promise<string | null> {
+// المصدر 1: TikTok — صوت بشري طبيعي (عبر بروكسي Cloudflare مع كاش 24 ساعة)
+function tiktokProxyUrl(text: string, gender: 'male' | 'female'): string {
   const list = TT_VOICES[gender]
   const voice = list[hashStr(text) % list.length]
-  const key = `${voice}:${text}`
-  const hit = tiktokCache.get(key)
-  if (hit) return hit
+  return `/tts/tt?voice=${encodeURIComponent(voice)}&text=${encodeURIComponent(text)}`
+}
+
+// المصدر 2: StreamElements — مباشر من متصفح المستخدم (الطلبات موزعة على المستخدمين)
+function streamElementsDirectUrl(text: string, gender: 'male' | 'female'): string {
+  const list = SE_VOICES[gender]
+  const voice = list[hashStr(text) % list.length]
+  return `https://api.streamelements.com/kappa/v2/speech?voice=${encodeURIComponent(
+    voice,
+  )}&text=${encodeURIComponent(text)}`
+}
+
+// المصدر 3: جوجل (عبر البروكسي)
+function googleProxyUrl(text: string, lang = 'en'): string {
+  return `/tts/gt?lang=${encodeURIComponent(lang)}&text=${encodeURIComponent(text)}`
+}
+
+// 🚀 تحميل مسبق: يسخّن ذاكرة Cloudflare قبل أن يحتاجها المستخدم
+export function prefetchTts(text: string, style?: VoiceStyle) {
   try {
-    const res = await fetch('https://tiktok-tts.weilnet.workers.dev/api/generation', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text, voice }),
-    })
-    const data = (await res.json()) as { success?: boolean; data?: string }
-    if (!data?.success || !data?.data) return null
-    const bin = atob(data.data)
-    const bytes = new Uint8Array(bin.length)
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
-    const blob = new Blob([bytes], { type: 'audio/mpeg' })
-    const url = URL.createObjectURL(blob)
-    // حد التخزين المؤقت 150 صوتاً
-    if (tiktokCache.size > 150) {
-      const first = tiktokCache.keys().next().value
-      if (first) tiktokCache.delete(first)
-    }
-    tiktokCache.set(key, url)
-    return url
+    const clean = text.replace(/[^\w\s'.,!?؛:؟\-]/g, ' ').trim()
+    if (!clean || isArabicText(clean)) return
+    const st = style ?? globalStyle
+    if (st === 'auto') return
+    const urls = [tiktokProxyUrl(clean, st)]
+    urls.forEach((u) => fetch(u, { method: 'GET' }).catch(() => {}))
   } catch {
-    return null
+    /* تجاهل */
   }
+}
+
+export function getGlobalVoiceStyle(): VoiceStyle {
+  return globalStyle
 }
 
 // المصدر 3: المتصفح
@@ -257,7 +259,7 @@ function speakWithSynthesis(
 // المصدر 4: جوجل — ينتظر التأكيد الحقيقي
 function speakWithGoogle(text: string): Promise<boolean> {
   const lang = isArabicText(text) ? 'ar' : 'en'
-  return playAudioUrl(googleTtsUrl(text, lang), 3000)
+  return playAudioUrl(googleProxyUrl(text, lang), 3000)
 }
 
 // المصدر 5: قاموس الكلمات
@@ -288,12 +290,13 @@ export async function speak(
 
   // 1) نمط رجل/امرأة: أصوات بشرية أولاً (إن كانت إنجليزية)
   if (st !== 'auto' && !isArabicText(clean)) {
-    if (await playAudioUrl(streamElementsUrl(clean, st), 3500)) {
+    // TikTok عبر بروكسي Cloudflare (مخزّن مؤقتاً)
+    if (await playAudioUrl(tiktokProxyUrl(clean, st), 4500)) {
       onEnd?.()
       return
     }
-    const tt = await tiktokAudioUrl(clean, st)
-    if (tt && (await playAudioUrl(tt, 4500))) {
+    // StreamElements مباشرة (موزع على المستخدمين)
+    if (await playAudioUrl(streamElementsDirectUrl(clean, st), 3500)) {
       onEnd?.()
       return
     }

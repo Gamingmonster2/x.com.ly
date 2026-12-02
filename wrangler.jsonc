@@ -2,6 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "x-com-ly",
   "compatibility_date": "2026-11-29",
+  "main": "worker/index.ts",
   "observability": {
     "enabled": true
   },

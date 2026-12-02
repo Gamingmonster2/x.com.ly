@@ -12,7 +12,7 @@ import { hasRealImage } from '../data/realImages'
 import { SpeakButtons } from './SpeakButtons'
 import { BigButton, ProgressBar, burstConfetti } from './ui'
 import { cn, pickN, shuffle } from '../lib/utils'
-import { speak } from '../lib/tts'
+import { speak, prefetchTts } from '../lib/tts'
 import { playSfx } from '../lib/sounds'
 import { lessonRewards } from '../lib/storage'
 
@@ -64,10 +64,14 @@ export function LessonView({
   const q = questions[idx]
   const answered = picked !== null
 
-  // 🎧 تشغيل تلقائي عند الانتقال لكل كلمة جديدة
+  // 🎧 تشغيل تلقائي عند الانتقال لكل كلمة جديدة + تحميل مسبق للكلمة التالية
   useEffect(() => {
     if (phase !== 'quiz') return
     const t = setTimeout(() => speak(q.word.en), 350)
+    // تسخين ذاكرة Cloudflare للكلمة التالية (طلبات صامتة)
+    if (idx + 1 < questions.length) {
+      prefetchTts(questions[idx + 1].word.en)
+    }
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idx, phase])
