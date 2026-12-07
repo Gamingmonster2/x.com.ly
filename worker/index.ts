@@ -3,6 +3,8 @@
 // وكل الطلبات التالية تُقدَّم من شبكة Cloudflare العالمية.
 // المسارات: /tts/se (StreamElements) | /tts/tt (TikTok) | /tts/gt (Google Translate)
 
+import * as seo from './seo'
+
 const CACHE_TTL = 86400 // 24 ساعة
 const MAX_TEXT = 300 // حد أقصى لطول النص (حماية من الإساءة)
 
@@ -182,6 +184,19 @@ async function handleTts(request: Request, url: URL, ctx: ExecutionContext): Pro
 export default {
   async fetch(request: Request, env: unknown, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url)
+    const p = url.pathname
+
+    // ===== صفحات SEO (قابلة للفهرسة في جوجل) =====
+    if (p === '/robots.txt') return seo.robots()
+    if (p === '/sitemap.xml') return seo.sitemap()
+    if (p.startsWith('/word/')) return seo.wordPage(decodeURIComponent(p.slice(6)))
+    if (p.startsWith('/lesson/')) return seo.lessonPage(decodeURIComponent(p.slice(8)))
+    if (p.startsWith('/unit/')) return seo.unitPage(decodeURIComponent(p.slice(6)))
+    if (p.startsWith('/letter/')) return seo.letterPage(decodeURIComponent(p.slice(8)))
+    if (p.startsWith('/sentences/')) return seo.sentencesPage(decodeURIComponent(p.slice(11)))
+    if (p.startsWith('/scenarios/')) return seo.scenarioPage(decodeURIComponent(p.slice(11)))
+
+    // ===== بروكسي الصوت =====
     if (url.pathname.startsWith('/tts/')) {
       return handleTts(request, url, ctx)
     }
